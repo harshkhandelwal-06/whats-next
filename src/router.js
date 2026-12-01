@@ -39,7 +39,7 @@ export async function route(soft) {
   if (!soft) {
     m.style.removeProperty('--acr'); m.style.removeProperty('--ac');
     m.innerHTML = ['t', 'p', 'c'].includes(a) ? '<div class="spin big"></div>' : '<div class="grid">' + skel(14) + '</div>';
-    window.scrollTo(0, 0); barStart();
+    window.scrollTo(0, 0); barStart(); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
   }
   try {
     if (!GENRES.movie.length) { if (!restoreGenres()) await loadGenres(); else loadGenres().catch(() => {}); }
@@ -47,6 +47,7 @@ export async function route(soft) {
     await (ROUTES[a] || pageForYou)(m, tok, b, c);
   } catch (e) { if (tok === RT) m.innerHTML = errHtml(e); }
   if (tok === RT) barEnd();
+  document.dispatchEvent(new Event('wn:route'));
 }
 
 // Genre names almost never change, so keep a copy on the device and start instantly.

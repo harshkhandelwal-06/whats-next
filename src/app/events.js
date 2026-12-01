@@ -1,3 +1,4 @@
+import { initMoodButton } from '../ui/notebox.js';
 import { closeQuick } from '../ui/quickview.js';
 import { wireSuggest, hide as hideSuggest } from '../ui/suggest.js';
 import { setType } from '../core/type.js';
@@ -53,4 +54,4 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && DECK[0]) location.hash = `#/t/${DECK[0].type}/${DECK[0].id}`;
   }
 });
-
+initMoodButton();

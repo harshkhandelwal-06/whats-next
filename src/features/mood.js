@@ -1,5 +1,4 @@
 import { LANGS } from '../core/config.js';
-import { noteBox, wireNote } from '../ui/notebox.js';
 import { setType } from '../core/type.js';
 import { api, norm } from '../core/api.js';
 import { toast } from '../core/library.js';
@@ -143,10 +142,9 @@ export function pageMood(m, tok, pre) {
       ${S.cfg.providers?.length ? `<label class="chk2"><input type="checkbox" id="mSvc" ${MOOD.svc ? 'checked' : ''}> Only on my services</label>` : ''}
       <label class="chk2"><input type="checkbox" id="mGem" ${MOOD.gem ? 'checked' : ''}> Hidden gems only</label></div>
       <div class="askline"><input id="moodTxt" placeholder="Or describe it: a slow, beautiful film for a rainy night"><button id="moodAsk">Ask AI</button></div></div>
-    ${noteBox(S.cfg.type)}
     <div class="mood-wrap" id="moodWrap"></div>
     <div class="pickbar" id="pickbar"><span class="pb-l">Your mood</span><b id="pbTxt"></b><button class="primary big" id="suggest">Suggest a ${word}</button></div>`;
-  draw(); wireNote(m, S.cfg.type);
+  draw();
   $('#moodWrap', m).addEventListener('click', e => {
     const t = e.target, q = sel => t.closest(sel);
     let b;

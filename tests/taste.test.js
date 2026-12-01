@@ -32,14 +32,16 @@ describe('mood note', () => {
   it('an empty note blocks nothing', () => { expect(blocked(T({ genres: [27], title: 'Marvel' }))).toBe(false); });
 });
 
-describe('mood note on pages', () => {
-  it('the Moods page shows the note for the current type and saves it', async () => {
-    const { pageMood } = await import('../src/features/mood.js');
-    const m = document.createElement('div'); document.body.appendChild(m);
-    S.cfg.type = 'tv'; pageMood(m, 0);
-    expect(m.querySelector('#noteForm label').textContent).toContain('TV');
-    m.querySelector('#noteTxt').value = 'no reality shows'; m.querySelector('#noteForm').dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(note('tv')).toBe('no reality shows'); expect(note('movie')).toBe('');
-    S.cfg.type = 'movie'; m.remove();
+describe('mood button in the top bar', () => {
+  it('opens a popover, saves a note for the chosen type, and lights up', async () => {
+    document.body.innerHTML = '<button id="moodBtn" aria-expanded="false"><i class="dot"></i></button>';
+    const { initMoodButton } = await import('../src/ui/notebox.js'); initMoodButton();
+    S.cfg.type = 'tv'; document.querySelector('#moodBtn').click();
+    const pop = document.querySelector('#moodPop'); expect(pop).toBeTruthy(); expect(pop.querySelector('[data-mt="tv"]').classList.contains('on')).toBe(true);
+    pop.querySelector('[data-idea="No reality shows"]').click(); expect(pop.querySelector('#mpTxt').value).toContain('No reality shows');
+    pop.querySelector('#mpSave').click();
+    expect(note('tv')).toContain('No reality shows'); expect(note('movie')).toBe('');
+    expect(document.querySelector('#moodBtn').classList.contains('has')).toBe(true); expect(document.querySelector('#moodPop')).toBeFalsy();
+    S.cfg.type = 'movie'; setNote('', 'tv');
   });
 });

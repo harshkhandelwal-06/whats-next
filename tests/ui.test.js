@@ -11,7 +11,8 @@ describe('navigation and layout', () => {
 
   it('has eight places in the top menu, and one account menu instead of three header buttons', () => {
     expect(qa('#nav a').map(a => a.dataset.r)).toEqual(['foryou', 'browse', 'radar', 'mood', 'swipe', 'night', 'list', 'rewatch']);
-    expect(qa('header > button').filter(b => b.id !== 'who').length).toBe(0);
+    expect(qa('header > button').filter(b => !['who', 'moodBtn'].includes(b.id)).length).toBe(0);
+    expect(qa('#moodBtn').length).toBe(1);   // the mood note lives behind one button in the top bar
     expect(qa('#gear').length).toBe(1); expect(qa('#themeBtn').length).toBe(0);
     expect(q('#acct').closest('header')).toBeTruthy();
   });

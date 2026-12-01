@@ -6,7 +6,6 @@ import { MOODS } from '../features/mood.js';
 import { enrichTrk, trkHtml } from '../features/tracker.js';
 import { RT, route } from '../router.js';
 import { blocked } from '../core/taste.js';
-import { noteBox, wireNote } from '../ui/notebox.js';
 import { toast } from '../core/library.js';
 import { makeFeed } from '../core/feed.js';
 import { L } from '../core/api.js';
@@ -49,11 +48,10 @@ export async function pageForYou(m, tok) {
   m.innerHTML = `<div id="spot"></div><div class="home">
     ${watching.length ? `<section class="shelf"><div class="shead"><h2>Continue watching</h2><a href="#/list/watchlist">See all</a></div><div class="trks" id="trk">${watching.slice(0, 4).map(trkHtml).join('')}</div></section>` : ''}
     <div class="moodrow"><span class="mut">In the mood for</span><div class="chips">${sessionMoods().map(x => `<a class="chip" href="#/mood/${x.id}">${x.n}</a>`).join('')}<a class="chip more" href="#/mood">All moods</a></div></div>
-    ${noteBox(t)}
     ${lanes.map(l => laneShell(l.id, l.title)).join('')}
     <div id="bentoSlot"></div>
 </div>`;
-    enrichTrk(m); wireNote(m, t);
+    enrichTrk(m);
   $('#lane-top .refresh')?.remove();
   // Refresh: swap a row for different picks (a brand-new personalised feed for "Picked for you", another page for the rest).
   $('.home', m)?.addEventListener('click', e => {

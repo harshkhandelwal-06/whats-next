@@ -1,0 +1,70 @@
+/* =====================================================================
+   Polish: depth, glow and motion on top of the obsidian + crimson base.
+   Nothing here changes layout. Everything respects the motion setting.
+   ===================================================================== */
+:root{--glow:rgba(var(--acr),.38);--aur1:rgba(var(--acr),.16);--aur2:rgba(90,110,255,.10)}
+[data-theme=light]{--glow:rgba(var(--acr),.28);--aur1:rgba(var(--acr),.07);--aur2:rgba(90,110,255,.05)}
+::selection{background:rgba(var(--acr),.4);color:#fff}
+*{scrollbar-width:thin;scrollbar-color:rgba(var(--w),.18) transparent}
+:focus-visible{outline:2px solid rgb(var(--acr));outline-offset:2px;border-radius:8px}
+
+/* a faint crimson aurora behind everything */
+body{position:relative;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(900px 520px at 8% -6%,var(--aur1),transparent 62%),radial-gradient(800px 560px at 100% 18%,var(--aur2),transparent 60%),radial-gradient(700px 500px at 50% 112%,var(--aur1),transparent 65%)}
+
+/* header: glass with a glowing hairline */
+header{background:rgba(var(--bgr),.78)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:0!important}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--acr),.5) 18%,var(--line2) 50%,rgba(var(--acr),.35) 82%,transparent)}
+#nav a{transition:color .2s,background .2s,transform .25s var(--spring)}
+#nav a:hover{background:var(--glass);transform:translateY(-1px)}
+#nav a.on{background:rgba(var(--acr),.1)}
+#nav a.on::after{box-shadow:0 0 10px 1px var(--glow)}
+.cmdbar{transition:border-color .2s,box-shadow .25s,background .2s}.cmdbar:hover{background:var(--bg3)}
+
+/* titles */
+.page-title h1,h1{letter-spacing:-.02em}
+.page-title h1::after{content:"";display:block;width:46px;height:3px;margin-top:12px;border-radius:3px;background:linear-gradient(90deg,rgb(var(--acr)),transparent);box-shadow:0 0 14px var(--glow)}
+.shead h2{position:relative;padding-left:14px;font-family:var(--fd);letter-spacing:-.01em}
+.shead h2::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:4px;border-radius:4px;background:linear-gradient(180deg,rgb(var(--acr)),rgba(var(--acr),.15))}
+.shead .more,.shead>a{transition:color .2s,transform .25s var(--spring)}.shead .more:hover,.shead>a:hover{transform:translateX(3px)}
+
+/* posters: lift, glow and a glass rating */
+.card{transition:transform .35s var(--spring)}
+.card .poster{border-radius:12px;transition:box-shadow .35s var(--ease)}
+@media(hover:hover){
+  .card:hover{transform:translateY(-7px)}
+  .card:hover .poster{box-shadow:0 0 0 1px rgba(var(--acr),.55) inset,0 22px 44px -16px var(--glow),0 14px 30px -12px rgba(0,0,0,.7)}
+  .track .card:hover{transform:translateY(-5px) scale(1.02)}
+}
+.rate{background:rgba(10,12,16,.62)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#ffd166!important;border-radius:99px!important;padding:2px 8px!important}
+.ct{font-weight:500;transition:color .2s}.card:hover .ct{color:rgb(var(--acr))}
+[data-theme=light] .card:hover .ct{color:var(--ac2)}
+
+/* buttons and chips */
+button.primary,.btn:not(.ghost):not(.danger){position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),rgb(var(--acr));box-shadow:0 8px 22px -10px var(--glow),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .2s var(--spring),box-shadow .25s,filter .2s}
+button.primary::after,.btn:not(.ghost):not(.danger)::after{content:"";position:absolute;top:0;bottom:0;width:60%;left:-80%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);pointer-events:none}
+button.primary:hover::after,.btn:not(.ghost):not(.danger):hover::after{left:130%;transition:left .7s var(--ease)}
+button.primary:hover,.btn:not(.ghost):not(.danger):hover{transform:translateY(-1px);box-shadow:0 14px 28px -10px var(--glow),inset 0 1px 0 rgba(255,255,255,.25)}
+button{transition:background .18s,border-color .18s,transform .2s var(--spring),box-shadow .25s,color .18s}
+.chip{transition:transform .25s var(--spring),background .18s,border-color .18s,color .18s,box-shadow .25s}
+.chip:hover{transform:translateY(-2px);border-color:rgba(var(--acr),.55);color:var(--tx)}
+.chip.on{box-shadow:0 8px 20px -10px rgba(var(--w),.55)}
+.seg{background:var(--bg2);border:1px solid var(--line)}
+
+/* inputs */
+input:not([type=checkbox]):not([type=radio]),select,textarea{transition:border-color .2s,box-shadow .25s,background .2s}
+input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{border-color:rgb(var(--acr))!important;box-shadow:0 0 0 3px rgba(var(--acr),.18)!important;outline:0}
+
+/* panels */
+.mood-top,.notebox,.nt-card,.mgen,.moodpop{background:linear-gradient(180deg,rgba(var(--w),.035),transparent 60%),var(--bg2)}
+.mood{transition:transform .3s var(--spring),border-color .2s,background .2s,box-shadow .3s}
+@media(hover:hover){.mood:hover{transform:translateY(-3px);box-shadow:0 14px 28px -16px hsl(var(--h,350) 80% 50%/.6)}}
+.mood.on{box-shadow:0 0 0 1px hsl(var(--h,350) 85% 60%) inset,0 14px 30px -14px hsl(var(--h,350) 85% 55%/.7)}
+
+/* spotlight hero */
+.slide h2{text-shadow:0 4px 40px rgba(0,0,0,.55);letter-spacing:-.025em}
+.slide .acts button{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* every page eases in */
+#view.enter{animation:viewIn .45s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
