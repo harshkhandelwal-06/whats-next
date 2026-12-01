@@ -5,7 +5,8 @@ import { $, esc, key, rand, shuffle } from '../core/utils.js';
 import { MOODS } from '../features/mood.js';
 import { enrichTrk, trkHtml } from '../features/tracker.js';
 import { RT, route } from '../router.js';
-import { blocked, note, setNote, summary } from '../core/taste.js';
+import { blocked } from '../core/taste.js';
+import { noteBox, wireNote } from '../ui/notebox.js';
 import { toast } from '../core/library.js';
 import { makeFeed } from '../core/feed.js';
 import { L } from '../core/api.js';
@@ -24,18 +25,6 @@ function sessionMoods() {
   let list = Array.isArray(ids) ? ids.map(id => MOODS.find(x => x.id === id)).filter(Boolean) : [];
   if (list.length < 10) { list = [...MOODS].sort(() => Math.random() - 0.5).slice(0, 10); try { sessionStorage.setItem('wn:moodset', JSON.stringify(list.map(x => x.id))); } catch {} }
   return list;
-}
-
-/** "Your mood, in your words": a note that lives with the profile and keeps shaping Home until it is changed or cleared. */
-const sumHtml = t => { const s = summary(note(t)); return note(t) ? `<span class="ns-ok">Saved. It stays until you change or clear it.</span>${s.skip.length ? `<span class="ns-chip no">Skipping ${s.skip.map(esc).join(', ')}</span>` : ''}${s.lean.length ? `<span class="ns-chip yes">Leaning towards ${s.lean.map(esc).join(', ')}</span>` : ''}` : '<span class="mut">Say what you are, or are not, in the mood for. It sticks around, and it shapes your Home picks.</span>'; };
-const noteBox = t =>  `<form class="notebox${note(t) ? ' has' : ''}" id="noteForm" autocomplete="off"><label for="noteTxt">Your ${t === 'tv' ? 'TV' : 'movie'} mood, in your words</label>
-  <div class="noterow"><input id="noteTxt" maxlength="400" value="${esc(note(t))}" placeholder="${t === 'tv' ? 'No reality shows. Something I can binge.' : 'Not in the mood for superheroes. More slow, cosy stories.'}"><button class="primary" id="noteSave" type="submit">Save</button><button type="button" id="noteClear" ${note(t) ? '' : 'hidden'}>Clear</button></div><div class="nsum" id="nSum">${sumHtml(t)}</div></form>`;
-function wireNote(m, NK, t) {
-  const f = $('#noteForm', m); if (!f) return;
-  const apply = v => { setNote(v, t); save(); try { const k = NK(); if (k) localStorage.removeItem(k); } catch {} toast(v ? 'Mood saved. Refreshing your picks…' : 'Mood cleared. Back to normal picks.', 2200); route(); };
-  f.onsubmit = e => { e.preventDefault(); const v = $('#noteTxt', m).value.trim(); if (v !== note(t)) apply(v); else toast('Already saved.', 1400); };
-  $('#noteClear', m).onclick = () => apply('');
-  $('#noteTxt', m).oninput = e => { $('#noteSave', m).classList.toggle('dirty', e.target.value.trim() !== note(t)); };
 }
 
 export async function pageForYou(m, tok) {
@@ -64,7 +53,7 @@ export async function pageForYou(m, tok) {
     ${lanes.map(l => laneShell(l.id, l.title)).join('')}
     <div id="bentoSlot"></div>
 </div>`;
-    enrichTrk(m); wireNote(m, NK, t);
+    enrichTrk(m); wireNote(m, t);
   $('#lane-top .refresh')?.remove();
   // Refresh: swap a row for different picks (a brand-new personalised feed for "Picked for you", another page for the rest).
   $('.home', m)?.addEventListener('click', e => {

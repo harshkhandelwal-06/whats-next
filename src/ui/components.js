@@ -154,6 +154,7 @@ export function mountGrid(el, fetcher, { start = 1, filter = true, first = null 
       while (added < 14 && !done && guard++ < 4) {
         page++;
         const r = await fetcher(page);
+        if (!el.isConnected || !g.isConnected) return;   // the page changed (e.g. Movies/TV was switched) while this was loading
         let list = r.results || [];
         if (!list.length && page > 1 && total === 0 && start > 1 && !tries++) { page = 0; continue; }
         if (filter && S.cfg.hideSeen) list = list.filter(x => x.type === 'person' || !['watched', 'hidden'].includes(S.lib[key(x)]?.status));
@@ -165,11 +166,11 @@ export function mountGrid(el, fetcher, { start = 1, filter = true, first = null 
       s.innerHTML = total ? '' : '<div class="empty">Nothing matches these filters. Remove a genre or switch the language to widen the search.</div>';
     } catch (e) { $$('.sk', g).forEach(x => x.remove()); s.innerHTML = errHtml(e); done = true; }
     busy = false;
-    if (!done && CUR_IO) { CUR_IO.disconnect(); CUR_IO.observe(s); }
+    if (!done && io === CUR_IO && s.isConnected) { io.disconnect(); io.observe(s); }
   }
   CUR_IO?.disconnect();
-  CUR_IO = new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { rootMargin: '700px' });
-  CUR_IO.observe(s); more();
+  const io = CUR_IO = new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { rootMargin: '700px' });
+  io.observe(s); more();
 }
 
 export function errHtml(e) {
@@ -179,7 +180,7 @@ export function errHtml(e) {
 
 /* ---------- swimlanes ---------- */
 const HERO_LBL = { watchlist: ['Add to watchlist', 'On watchlist'], watched: ['Mark as watched', 'Watched'] };
-export const heroBtns = (k, type) => ['watchlist', ...(type === 'movie' ? ['watched'] : [])].map(a => { const on = S.lib[k]?.status === a; return `<button class="${on ? 'on' : ''}" data-act="${a}" data-k="${k}">${HERO_LBL[a][on ? 1 : 0]}</button>`; }).join('');
+export const heroBtns = (k, type) => ['watchlist', 'watched'].map(a => { const on = S.lib[k]?.status === a; return `<button class="${on ? 'on' : ''}" data-act="${a}" data-k="${k}">${HERO_LBL[a][on ? 1 : 0]}</button>`; }).join('');
 export const laneShell = (id, title, href) => `<section class="lane" id="lane-${id}"><div class="shead"><h2>${esc(title)}</h2><button class="refresh" data-refresh="${id}" title="Show different picks" aria-label="Refresh ${esc(title)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button><button class="more" data-row="${id}" aria-label="See all in ${esc(title)}">See all <span aria-hidden="true">›</span></button></div><div class="lrail"><button class="arr l" data-arrow="-1" aria-label="Scroll left">‹</button><div class="track">${skel(8).replace(/class="card sk"/g, 'class="card sk static"')}</div><button class="arr r" data-arrow="1" aria-label="Scroll right">›</button></div></section>`;
 export function fillLane(id, items, { rank = false, more = null } = {}) {
   const el = document.querySelector(`#lane-${id}`); if (!el) return;

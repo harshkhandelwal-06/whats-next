@@ -31,3 +31,15 @@ describe('mood note', () => {
   });
   it('an empty note blocks nothing', () => { expect(blocked(T({ genres: [27], title: 'Marvel' }))).toBe(false); });
 });
+
+describe('mood note on pages', () => {
+  it('the Moods page shows the note for the current type and saves it', async () => {
+    const { pageMood } = await import('../src/features/mood.js');
+    const m = document.createElement('div'); document.body.appendChild(m);
+    S.cfg.type = 'tv'; pageMood(m, 0);
+    expect(m.querySelector('#noteForm label').textContent).toContain('TV');
+    m.querySelector('#noteTxt').value = 'no reality shows'; m.querySelector('#noteForm').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(note('tv')).toBe('no reality shows'); expect(note('movie')).toBe('');
+    S.cfg.type = 'movie'; m.remove();
+  });
+});

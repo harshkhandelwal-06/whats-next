@@ -16,6 +16,7 @@ export const NAVOF = { foryou: 'foryou', browse: 'browse', discover: 'browse', r
 export const setNav = r => { $$('#nav a').forEach(a => { const on = a.dataset.r === r; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); const a = $('#nav a.on'); if (a?.scrollIntoView && window.matchMedia?.('(max-width:1000px)')?.matches) a.scrollIntoView({ inline: 'center', block: 'nearest' }); };
 function drawTabs() {}
 
+document.addEventListener('wn:type', () => setSeg());
 export const setSeg = () => { $$('#typeSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === S.cfg.type)); moveThumb(); };
 
 

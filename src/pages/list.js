@@ -1,3 +1,5 @@
+import { setType } from '../core/type.js';
+import { setSeg } from '../router.js';
 import { RATES } from '../core/config.js';
 import { GN, ITEMS, S, save } from '../core/state.js';
 import { $, $$, esc, key } from '../core/utils.js';
@@ -17,7 +19,7 @@ let Q = '';
 
 export function pageList(m, tok, which = 'watchlist') {
   if (which === 'watching') which = 'watchlist'; // old links; shows in progress now sit at the top of the Watchlist
-  const c = S.cfg, typeF = c.listType || 'all', sort = c.listSort || 'recent', view = c.listView || 'grid', genreF = c.listGenre || 'all', rateF = c.listRate || 'all';
+  const c = S.cfg, typeF = c.listType === 'all' ? 'all' : S.cfg.type, sort = c.listSort || 'recent', view = c.listView || 'grid', genreF = c.listGenre || 'all', rateF = c.listRate || 'all';
   const all = Object.values(S.lib);
   const inList = (e, k) => e.status === k || (k === 'rewatch' && e.status === 'watched') || (k === 'watchlist' && e.status === 'watching');
   const counts = Object.fromEntries([...TABS, REWATCH].map(([k]) => [k, all.filter(e => inList(e, k)).length]));
@@ -32,7 +34,7 @@ export function pageList(m, tok, which = 'watchlist') {
   const prog = which === 'watchlist' ? items.filter(e => e.status === 'watching') : [];
   if (prog.length) items = items.filter(e => e.status !== 'watching');
   const its = items.map(e => { const it = { ...e, rating: e.vote, sub: e.status === 'watched' && e.my ? RATES.find(r => r[0] === e.my)?.[1] : '' }; ITEMS.set(key(it), it); return it; });
-  const empty = inTab.length ? 'Nothing matches these filters.' : sel !== 'all' ? `${esc(listName(sel))} is empty. Tap the + on any poster and choose this list.` : `${which === 'rewatch' ? 'Nothing to rewatch yet. Mark movies as watched and they will show up here.' : 'Nothing here yet. Use the + or ✓ buttons on any poster, or try <a href="#/swipe">Swipe</a>.'}`;
+  const empty = inTab.length ? 'Nothing matches these filters.' : sel !== 'all' ? `${esc(listName(sel))} is empty. Tap the + on any poster and choose this list.` : `${which === 'rewatch' ? 'Nothing to rewatch yet. Mark titles as watched and they will show up here.' : 'Nothing here yet. Use the + or ✓ buttons on any poster, or try <a href="#/swipe">Swipe</a>.'}`;
   const row = x => { const k = key(x), g = (x.genres || []).slice(0, 3).map(i => GN[i]).filter(Boolean).join(', ');
     return `<div class="lrow" data-open="${k}"><img loading="lazy" src="${x.poster ? IMG + 'w92' + x.poster : ''}" alt=""><div class="lt"><b>${esc(x.title)}</b><span class="mut">${esc(x.year || '')}${x.type === 'tv' ? ' · TV' : ''}${g ? ' · ' + esc(g) : ''}${which === 'watchlist' && lists().length > 1 ? ' · ' + esc(listName(listOf(x))) : ''}</span></div>
       <div class="lr">${x.my ? `<span title="${RATES.find(r => r[0] === x.my)?.[2]}">${RATES.find(r => r[0] === x.my)?.[1]}</span>` : ''}
@@ -67,7 +69,7 @@ export function pageList(m, tok, which = 'watchlist') {
   $$('[data-wl-edit]', m).forEach(b => b.onclick = e => { e.stopPropagation(); openListEditor(b.dataset.wlEdit); });
   $('#wlManage', m)?.addEventListener('click', openListManager);
   $('[data-wl-new]', m)?.addEventListener('click', () => openListEditor(null));
-  if ($('#lt')) $('#lt').onchange = e => set('listType', e.target.value);
+  if ($('#lt')) $('#lt').onchange = e => { const v = e.target.value; if (v === 'all') return set('listType', 'all'); c.listType = ''; if (setType(v)) setSeg(); route(true); };
   if ($('#ls')) $('#ls').onchange = e => set('listSort', e.target.value);
   $('#lg')?.addEventListener('change', e => set('listGenre', e.target.value));
   $('#lr')?.addEventListener('change', e => set('listRate', e.target.value));

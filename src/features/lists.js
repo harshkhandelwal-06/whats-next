@@ -1,4 +1,5 @@
 // Several watchlists: pick where a title goes, and create, rename or delete lists.
+import { setType } from '../core/type.js';
 import { drop, listName, listOf, lists, newList, deleteList, put, refreshView, renameList, toast } from '../core/library.js';
 import { ITEMS, S } from '../core/state.js';
 import { $, esc } from '../core/utils.js';
@@ -64,7 +65,7 @@ export const itemsOn = id => Object.values(S.lib)
   .map(e => { const it = { ...e, rating: e.vote }; ITEMS.set(key(it), it); return it; });
 
 /** Opens a watchlist full-page, growing out of its box on the Library page. Movies and shows share a list; a toggle picks which to show. */
-let TSEL = 'all';
+let TSEL = 'movie';
 export function openWatchlist(id) {
   const l = lists().find(x => x.id === id); if (!l) return;
   const shown = () => itemsOn(id).filter(x => TSEL === 'all' || x.type === TSEL);
@@ -81,8 +82,8 @@ export function openWatchlist(id) {
     tools: `<button class="btn" id="wlRand">🎲 Pick one for me</button>${id !== 'next' ? '<button class="btn ghost" id="wlEdit">Edit list</button>' : ''}`,
     body: '<div class="seg4 wlseg" id="wlseg" role="tablist"></div><div class="grid" id="wlpg"></div>' });
   if (!el) return;
-  TSEL = 'all'; paint();
-  $('#wlseg', el).addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; TSEL = b.dataset.t; paint(); });
+  TSEL = S.cfg.type; paint();
+  $('#wlseg', el).addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; TSEL = b.dataset.t; if (TSEL !== 'all') setType(TSEL); paint(); });
   $('#wlRand', el).onclick = () => roulette(shown());
   $('#wlEdit', el)?.addEventListener('click', () => openListEditor(id));
   const live = () => { if ($('#wlpg')) paint(); else document.removeEventListener('wn:lib', live); };

@@ -1,6 +1,6 @@
 // Pure defaults. No imports, so any module (and the unit tests) can use them without cycles.
 export const DEVICE_KEYS = ['key', 'geminiKey', 'geminiModel', 'omdbKey', 'gSync', 'gSyncKeys', 'gUser'];
-export const PREF_KEYS = ['region', 'langs', 'providers', 'hideSeen', 'type', 'f', 'lists', 'friends', 'myShare'];
+export const PREF_KEYS = ['region', 'langs', 'providers', 'hideSeen', 'lists', 'friends', 'myShare'];
 export const DEFAULT_LIST = { id: 'next', name: 'Next to watch' };
 export const DEF = {
   cfg: {

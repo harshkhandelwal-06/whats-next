@@ -860,3 +860,14 @@ html.mr-open{overflow:hidden}
 @media(max-width:760px){.mr-hero{flex-direction:column;align-items:flex-start;padding-top:70px;min-height:0}.mr-poster{width:46vw}.mr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
 html[data-motion=off] .mr-poster,html[data-motion=off] .mr-title span,html[data-motion=off] .mr-why,html[data-motion=off] .mr-meta,html[data-motion=off] .mr-ov,html[data-motion=off] .mr-btns{opacity:1!important;transform:none!important;filter:none!important}
 html[data-motion=off] .mr-c{transition:none!important}
+
+/* ---------- search suggestions ---------- */
+.sugg{position:fixed;z-index:120;max-height:min(70vh,560px);overflow-y:auto;padding:6px;border-radius:14px;background:var(--bg2);border:1px solid var(--line2);box-shadow:var(--shadow);animation:mgenIn .18s ease-out}
+.sg{display:flex;align-items:center;gap:12px;padding:7px 9px;border-radius:9px;cursor:pointer}
+.sg:hover,.sg.on{background:var(--bg3)}
+.sg img{width:36px;height:54px;object-fit:cover;border-radius:6px;background:var(--bg);flex:none}.sg img.pe{border-radius:50%;width:44px;height:44px}
+.sg b{display:block;font-weight:500;font-size:14.5px;line-height:1.25}.sg b mark{background:none;color:var(--acc);font-weight:700}
+.sg span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.sg.all{justify-content:center;color:var(--mut);font-size:13px;padding:11px;border-top:1px solid var(--line);border-radius:0 0 9px 9px;margin-top:4px}.sg.none{color:var(--mut);font-size:13px;cursor:default}.sg.none:hover{background:none}
+.mr-end{display:grid;place-items:center;min-height:90px;padding:28px 0 10px;text-align:center}.mr-end p{margin:0;max-width:44ch}
+.mopts select{padding:5px 9px;font-size:12.5px;border-radius:8px;margin-left:8px;max-width:150px}

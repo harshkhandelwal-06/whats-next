@@ -63,7 +63,7 @@ export function norm(x, type) {
   }
   const it = { id: x.id, type: t, title: x.title || x.name || '', year: (x.release_date || x.first_air_date || '').slice(0, 4),
     poster: x.poster_path || null, backdrop: x.backdrop_path || null, rating: x.vote_average || 0,
-    date: x.release_date || x.first_air_date || '', genres: x.genre_ids || (x.genres || []).map(g => g.id), overview: x.overview || '', lang: x.original_language || '' };
+    date: x.release_date || x.first_air_date || '', genres: x.genre_ids || (x.genres || []).map(g => g.id), overview: x.overview || '', lang: x.original_language || '', pop: x.popularity || 0, votes: x.vote_count || 0 };
   ITEMS.set(key(it), it);
   return it;
 }

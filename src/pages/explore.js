@@ -55,7 +55,7 @@ function discoverParams(l, f, t) {
   const dk = t === 'movie' ? 'primary_release_date' : 'first_air_date', today = new Date();
   const p = { unreleased: unrel() || l.soon, sort_by: l.gems ? 'vote_average.desc' : l.sort || 'popularity.desc', with_genres: f.genres.length ? f.genres.join('|') : moodQ(f, t).g, with_original_language: f.lang, 'vote_average.gte': f.min || moodQ(f, t).min || (l.gems ? 7.1 : ''), 'vote_count.gte': l.gems ? 150 : l.votes || 20, watch_region: S.cfg.region };
   if (l.gems) p['vote_count.lte'] = 3500;
-  if (f.under && t === 'movie') p['with_runtime.lte'] = 120;
+  if (f.under) p['with_runtime.lte'] = t === 'movie' ? 120 : 40;
   if (f.sort) { p.sort_by = f.sort.startsWith('date.') ? dk + f.sort.slice(4) : f.sort; if (/vote_average/.test(p.sort_by)) p['vote_count.gte'] = Math.max(+p['vote_count.gte'] || 0, 200); }
   if (f.cert && t === 'movie') { p.certification_country = 'US'; p['certification.lte'] = f.cert; }
   if (f.pop === 'well') p['vote_count.gte'] = t === 'movie' ? 5000 : 1500;
@@ -113,7 +113,7 @@ export function pageExplore(m, tok, arg) {
   <div class="pillbar"><div class="pills" id="pills" role="toolbar" aria-label="Quick filters">
     ${LISTS.map(l => `<button class="chip ${l.id === cur.id ? 'on' : ''}" data-l="${l.id}">${esc(name(l))}</button>`).join('')}<i class="sep brk"></i>
     <button class="chip ${!f.mood && !f.under && f.min !== '8' ? 'on' : ''}" data-gall>All vibes</button>    ${MOOD_PILLS.map(([id, nm]) => `<button class="chip ${f.mood === id ? 'on' : ''}" data-m="${id}">${nm}</button>`).join('')}<i class="sep"></i>
-    ${t === 'movie' ? `<button class="chip ${f.under ? 'on' : ''}" data-q="under">Under 2 hours</button>` : ''}<button class="chip ${f.min === '8' ? 'on' : ''}" data-q="r8">Rated 8+</button></div>
+    <button class="chip ${f.under ? 'on' : ''}" data-q="under">${t === 'movie' ? 'Under 2 hours' : 'Short episodes'}</button><button class="chip ${f.min === '8' ? 'on' : ''}" data-q="r8">Rated 8+</button></div>
     <div class="fscrim" id="fScrim" ${panel ? '' : 'hidden'}></div><div class="fwrap"><button class="fbtn ${panel ? 'on' : ''}" id="fToggle" aria-expanded="${panel}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters${n ? `<b>${n}</b>` : ''}</button>
   <div class="fpanel" id="fp" ${panel ? '' : 'hidden'}>
     <div class="fgrid">

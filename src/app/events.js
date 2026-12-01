@@ -1,3 +1,6 @@
+import { closeQuick } from '../ui/quickview.js';
+import { wireSuggest, hide as hideSuggest } from '../ui/suggest.js';
+import { setType } from '../core/type.js';
 import { RATES } from '../core/config.js';
 import { lists, rateToast, refreshView, toast, toggle } from '../core/library.js';
 import { DEF, S, save } from '../core/state.js';
@@ -25,7 +28,7 @@ document.addEventListener('click', e => {
   if ((n = t.closest('[data-open]'))) { const [ty, id] = n.dataset.open.split(':'); if (!id) return; if (n.classList.contains('card')) openQuick(ty, id); else location.hash = `#/t/${ty}/${id}`; }
 });
 
-$('#typeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.cfg.type = b.dataset.t; S.cfg.f.genres = []; save(); const h = location.hash; if (/^#\/(t|p|c)\//.test(h)) location.hash = '#/'; else route(); };
+$('#typeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; setType(b.dataset.t); closeQuick(true); document.querySelector('.mr')?.remove(); document.documentElement.classList.remove('mr-open'); const h = location.hash; if (/^#\/(t|p|c)\//.test(h)) location.hash = '#/'; else route(); };
 
 
 export const isNL = v => v.trim().split(/\s+/).length >= 4 || /\b(like|similar to|but|with more|under \d|shorter|longer|something)\b/i.test(v);
@@ -34,9 +37,9 @@ export const toAsk = v => { $('#q').value = ''; $('#q').blur(); openAssistant(v)
 
 export let qt;
 
-$('#q').addEventListener('input', e => { clearTimeout(qt); const v = e.target.value.trim(); qt = setTimeout(() => { if (v.length > 1 && !isNL(v)) location.hash = '#/search/' + encodeURIComponent(v); }, 450); });
+wireSuggest($('#q'), { isNL, onAll: v => { if (v) location.hash = '#/search/' + encodeURIComponent(v); } });
 
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qt); const v = e.target.value.trim(); if (!v) return; if (isNL(v)) toAsk(v); else location.hash = '#/search/' + encodeURIComponent(v); } });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { hideSuggest(); const v = e.target.value.trim(); if (!v) return; if (isNL(v)) toAsk(v); else location.hash = '#/search/' + encodeURIComponent(v); } });
 
 
 document.addEventListener('keydown', e => {

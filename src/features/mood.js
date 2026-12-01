@@ -1,3 +1,6 @@
+import { LANGS } from '../core/config.js';
+import { noteBox, wireNote } from '../ui/notebox.js';
+import { setType } from '../core/type.js';
 import { api, norm } from '../core/api.js';
 import { toast } from '../core/library.js';
 import { prefLang, recent, remember, taste } from '../core/rec.js';
@@ -67,43 +70,59 @@ export const GEN = [['Action', [28], [10759]], ['Adventure', [12], [10759]], ['A
 const gmap = (names, type) => [...new Set(names.flatMap(n => GEN.find(g => g[0] === n)?.[type === 'movie' ? 1 : 2] || []))];
 export const allMoods = () => [...MOODS, ...(S.cfg.myMoods || [])];
 
-export const MOOD = { sel: [], time: 'any', fresh: 'any', gem: false, kind: null, gx: {}, open: null };
+export const MOOD = { sel: [], time: 'any', fresh: 'any', gem: false, kind: null, gx: {}, open: null, either: false, lang: '', rate: '', cert: '', svc: false };
 
-export async function moodPool(type) {
+/** An endless, ranked feed for the picked moods: each next() brings the following few pages of TMDB, filtered and scored. */
+export function moodFeed(type) {
   const all = allMoods(), defs = (MOOD.sel.length ? MOOD.sel : [MOODS[rand(MOODS.length)].id]).map(id => all.find(x => x.id === id)).filter(Boolean);
   const ids = [...new Set(defs.flatMap(d => MOOD.gx[d.id]?.length ? gmap(MOOD.gx[d.id], type) : d[type === 'movie' ? 'm' : 't']))], gem = MOOD.gem, yr = new Date().getFullYear();
-  const base = { sort_by: gem ? 'vote_average.desc' : 'popularity.desc', 'vote_count.gte': gem ? 150 : 250, 'vote_count.lte': gem ? 3500 : '', 'vote_average.gte': gem ? 7.1 : 6.4, with_genres: ids.join('|') };
+  const base = { sort_by: gem ? 'vote_average.desc' : 'popularity.desc', 'vote_count.gte': gem ? 150 : 250, 'vote_count.lte': gem ? 3500 : '', 'vote_average.gte': MOOD.rate ? +MOOD.rate : gem ? 7.1 : 6.4, with_genres: ids.join('|') };
   const dk = type === 'movie' ? 'primary_release_date' : 'first_air_date', era = defs.find(d => d.before);
   if (MOOD.fresh === 'new') base[dk + '.gte'] = (yr - 3) + '-01-01'; if (MOOD.fresh === 'classic') base[dk + '.lte'] = '2000-12-31'; if (era) base[dk + '.lte'] = era.before + '-12-31';
   if (type === 'movie') { if (MOOD.time === 'short') base['with_runtime.lte'] = 95; if (MOOD.time === 'mid') { base['with_runtime.gte'] = 95; base['with_runtime.lte'] = 125; } if (MOOD.time === 'long') base['with_runtime.gte'] = 125; }
-  const get = async lang => (await Promise.all(shuffle([1, 2, 3, 4, 5]).slice(0, 4).map(pg => api(`/discover/${type}`, { ...base, with_original_language: lang, page: pg }).catch(() => ({ results: [] }))))).flatMap(r => r.results);
-  const own = defs.find(d => d.lang)?.lang; let raw = await get(own || prefLang()); if (raw.length < 8) raw = await get('');
-  const aff = taste(type), shown = recent(), seen = new Set(), pool = [];
-  for (const x of raw) {
-    const it = norm(x, type), k = key(it); if (seen.has(k) || !it.poster || ['watched', 'hidden'].includes(S.lib[k]?.status) || blocked(it) || !isSafeFor(S.cfg.kids, it)) continue; seen.add(k);
+  else { if (MOOD.time === 'short') base['with_runtime.lte'] = 35; if (MOOD.time === 'mid') { base['with_runtime.gte'] = 35; base['with_runtime.lte'] = 55; } if (MOOD.time === 'long') base['with_runtime.gte'] = 55; }
+  if (MOOD.cert && type === 'movie') { base.certification_country = 'US'; base['certification.lte'] = MOOD.cert; }
+  if (MOOD.svc && S.cfg.providers?.length) { base.with_watch_providers = S.cfg.providers.join('|'); base.watch_region = S.cfg.region; base.with_watch_monetization_types = 'flatrate'; }
+  const strict = !!MOOD.lang, own = MOOD.lang === 'any' ? '' : MOOD.lang || defs.find(d => d.lang)?.lang;
+  let lang = strict ? own : own || prefLang(), page = 0, dry = 0, last = 60, order = null, first = true;
+  const aff = taste(type), shown = recent(), seen = new Set();
+  const get = async pgs => (await Promise.all(pgs.map(pg => api(`/discover/${type}`, { ...base, with_original_language: lang, page: pg }).catch(() => ({ results: [], total_pages: 0 }))))).map(r => { if (r.total_pages) last = Math.min(r.total_pages, 120); return r.results || []; }).flat();
+  const take = () => { if (!order) order = [...shuffle([1, 2, 3, 4, 5, 6]), ...Array.from({ length: 114 }, (_, i) => i + 7)]; const out = []; while (out.length < 3 && page < order.length && order[page] <= Math.max(last, 6)) out.push(order[page++]); return out; };
+  const score = x => {
+    const it = norm(x, type), k = key(it); if (seen.has(k) || !it.poster || ['watched', 'hidden'].includes(S.lib[k]?.status) || blocked(it) || !isSafeFor(S.cfg.kids, it)) return null; seen.add(k);
     let sc = Math.random() * 1.2 + lean(it) + it.rating / 5 + it.genres.filter(g => ids.includes(g)).length * 1.1; for (const g of it.genres) sc += (aff[g] || 0) * .12; if (shown.has(k)) sc -= 2;
-    pool.push({ it, sc });
+    return { it, sc };
+  };
+  async function next() {
+    if (dry >= 2) return [];
+    let pgs = take(); if (!pgs.length) { dry = 2; return []; }
+    let raw = await get(pgs);
+    if (first) { first = false; if (raw.length < 8 && lang && !strict) { lang = ''; page = 0; order = null; pgs = take(); raw = await get(pgs); } }
+    const batch = raw.map(score).filter(Boolean).sort((a, b) => b.sc - a.sc).map(p => p.it);
+    dry = batch.length ? 0 : dry + 1;
+    return batch.length || dry >= 2 ? batch : next();
   }
-  return { pool: pool.sort((a, b) => b.sc - a.sc).map(p => p.it), defs };
+  return { defs, next };
 }
 
 export async function moodSuggest() {
   const btn = $('#suggest'); if (btn) btn.disabled = true;
   try {
-    const kind = MOOD.kind || S.cfg.type, type = kind === 'either' ? (Math.random() < .5 ? 'movie' : 'tv') : kind;
-    const { pool, defs } = await moodPool(type);
+    const kind = MOOD.either ? 'either' : S.cfg.type, type = kind === 'either' ? (Math.random() < .5 ? 'movie' : 'tv') : kind;
+    const feed = moodFeed(type), defs = feed.defs; let pool = await feed.next();
+    if (pool.length < 8) pool = pool.concat(await feed.next());
     if (!pool.length) return toast('Nothing matched. Loosen a filter and try again.', 2600);
     const win = pool[rand(Math.min(4, pool.length))];
-    const bits = [defs.map(d => d.n).join(' + ')]; if (MOOD.time !== 'any' && type === 'movie') bits.push({ short: 'under 95 min', mid: 'about two hours', long: 'long and epic' }[MOOD.time]); if (MOOD.gem) bits.push('hidden gem');
-    remember([win, ...pool.slice(0, 12)]); moodReveal(pool, { win, defs, why: 'Picked for: ' + bits.join(' · '), again: moodSuggest });
+    const bits = [defs.map(d => d.n).join(' + ')]; if (MOOD.time !== 'any') bits.push((type === 'movie' ? { short: 'under 95 min', mid: 'about two hours', long: 'long and epic' } : { short: 'short episodes', mid: 'about 45 minutes an episode', long: 'hour-long episodes' })[MOOD.time]); if (MOOD.gem) bits.push('hidden gem'); if (MOOD.lang && MOOD.lang !== 'any') bits.push(LANGS.find(l => l[0] === MOOD.lang)?.[1] || MOOD.lang);
+    remember([win, ...pool.slice(0, 12)]); moodReveal(pool, { win, defs, more: feed.next, why: 'Picked for: ' + bits.join(' · '), again: moodSuggest });
   } catch (e) { toast(esc(e.message)); } finally { if (btn) btn.disabled = false; }
 }
 
 const HUES = [12, 28, 48, 100, 160, 190, 215, 250, 285, 310, 340];
 export function pageMood(m, tok, pre) {
   if (pre && allMoods().find(x => x.id === pre)) MOOD.sel = [pre];
-  MOOD.kind = MOOD.kind || S.cfg.type; const kind = MOOD.kind, word = kind === 'tv' ? 'show' : kind === 'either' ? 'title' : 'movie';
-  const seg = (grp, opts) => `<div class="seg2" role="group">${opts.map(([v, n]) => `<button class="${MOOD[grp] === v ? 'on' : ''}" data-g="${grp}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const kind = MOOD.either ? 'either' : S.cfg.type, word = kind === 'tv' ? 'show' : kind === 'either' ? 'title' : 'movie';
+  const seg = (grp, opts) => `<div class="seg2" role="group">${opts.map(([v, n]) => `<button class="${(grp === 'kind' ? kind : MOOD[grp]) === v ? 'on' : ''}" data-g="${grp}" data-v="${v}">${n}</button>`).join('')}</div>`;
   const groups = ['Feel', 'Thrill', 'Think', 'Escape'];
   const chips = (picked, attr) => GEN.map(([n]) => `<button type="button" class="gchip ${picked.includes(n) ? 'on' : ''}" ${attr}="${esc(n)}">${esc(n)}</button>`).join('');
   const cell = x => { const g = MOOD.gx[x.id] || [], open = MOOD.open === x.id;
@@ -116,13 +135,18 @@ export function pageMood(m, tok, pre) {
   m.innerHTML = `<div class="page-title"><h1>What are you in the mood for?</h1><p class="mut">Pick up to two. You get a top pick, plus a whole hand of more. Tap the + on a mood to choose its genres.</p></div>
     <div class="mood-top"><div class="mopts">
       <label>Looking for ${seg('kind', [['movie', 'Movie'], ['tv', 'Show'], ['either', 'Either']])}</label>
-      <label>Time ${seg('time', [['any', 'Any'], ['short', 'Under 95 min'], ['mid', 'About 2 hours'], ['long', 'Long']])}</label>
+      <label>${kind === 'tv' ? 'Episode length' : 'Time'} ${seg('time', kind === 'tv' ? [['any', 'Any'], ['short', 'Under 35 min'], ['mid', 'About 45 min'], ['long', 'Hour-long']] : [['any', 'Any'], ['short', 'Under 95 min'], ['mid', 'About 2 hours'], ['long', 'Long']])}</label>
       <label>Era ${seg('fresh', [['any', 'Any'], ['new', 'Recent'], ['classic', 'Classics']])}</label>
+      <label>Language <select id="mLang">${[['', 'My languages'], ['any', 'Any language'], ...LANGS.slice(1)].map(([v, n]) => `<option value="${v}" ${MOOD.lang === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Rating <select id="mRate">${[['', 'Any'], ['6.5', '6.5+'], ['7', '7+'], ['7.5', '7.5+'], ['8', '8+']].map(([v, n]) => `<option value="${v}" ${MOOD.rate === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${kind !== 'tv' ? `<label>Age rating <select id="mCert">${[['', 'Any'], ['G', 'G'], ['PG', 'PG up to'], ['PG-13', 'PG-13 up to'], ['R', 'R up to']].map(([v, n]) => `<option value="${v}" ${MOOD.cert === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+      ${S.cfg.providers?.length ? `<label class="chk2"><input type="checkbox" id="mSvc" ${MOOD.svc ? 'checked' : ''}> Only on my services</label>` : ''}
       <label class="chk2"><input type="checkbox" id="mGem" ${MOOD.gem ? 'checked' : ''}> Hidden gems only</label></div>
       <div class="askline"><input id="moodTxt" placeholder="Or describe it: a slow, beautiful film for a rainy night"><button id="moodAsk">Ask AI</button></div></div>
+    ${noteBox(S.cfg.type)}
     <div class="mood-wrap" id="moodWrap"></div>
     <div class="pickbar" id="pickbar"><span class="pb-l">Your mood</span><b id="pbTxt"></b><button class="primary big" id="suggest">Suggest a ${word}</button></div>`;
-  draw();
+  draw(); wireNote(m, S.cfg.type);
   $('#moodWrap', m).addEventListener('click', e => {
     const t = e.target, q = sel => t.closest(sel);
     let b;
@@ -140,8 +164,10 @@ export function pageMood(m, tok, pre) {
     }
     else if ((b = q('[data-del]'))) { const id = b.dataset.del; S.cfg.myMoods = (S.cfg.myMoods || []).filter(x => x.id !== id); MOOD.sel = MOOD.sel.filter(x => x !== id); delete MOOD.gx[id]; save(); draw(); }
   });
-  $$('[data-g]', m).forEach(b => b.onclick = () => { MOOD[b.dataset.g] = b.dataset.v; $$(`[data-g="${b.dataset.g}"]`, m).forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.g === 'kind') $('#suggest', m).textContent = 'Suggest a ' + (MOOD.kind === 'tv' ? 'show' : MOOD.kind === 'either' ? 'title' : 'movie'); });
+  $$('[data-g]', m).forEach(b => b.onclick = () => { if (b.dataset.g === 'kind') { MOOD.either = b.dataset.v === 'either'; if (!MOOD.either) setType(b.dataset.v); } else MOOD[b.dataset.g] = b.dataset.v; $$(`[data-g="${b.dataset.g}"]`, m).forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.g === 'kind') $('#suggest', m).textContent = 'Suggest a ' + (MOOD.either ? 'title' : S.cfg.type === 'tv' ? 'show' : 'movie'); });
   $('#mGem').onchange = e => MOOD.gem = e.target.checked;
+  $('#mLang').onchange = e => MOOD.lang = e.target.value; $('#mRate').onchange = e => MOOD.rate = e.target.value;
+  if ($('#mCert')) $('#mCert').onchange = e => MOOD.cert = e.target.value; if ($('#mSvc')) $('#mSvc').onchange = e => MOOD.svc = e.target.checked;
   $('#suggest').onclick = moodSuggest;
   const ask = () => { const v = $('#moodTxt').value.trim(); if (!v) return; openAssistant(v); };
   $('#moodAsk').onclick = ask; $('#moodTxt').onkeydown = e => { if (e.key === 'Enter') ask(); };

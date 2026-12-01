@@ -25,8 +25,16 @@ function dealCard(it, i) {
 export function moodReveal(items, o = {}) {
   items = items.filter(i => i.poster); if (!items.length) return;
   const win = o.win || items[0], hue = o.defs?.[0]?.h ?? 350, rest = items.filter(i => key(i) !== key(win));
-  let deck = shuffle(rest.slice(0, 40)), at = 0;
-  const take = () => { if (at + HAND > deck.length) { deck = shuffle(deck); at = 0; } const part = deck.slice(at, at + HAND); at += HAND; return part; };
+  const shownK = new Set([key(win)]); let queue = shuffle(rest.slice(0, 60)), dry = !o.more, busyMore = false;
+  /* Endless: hand out what is queued, then keep asking for the next pages until the mood runs out. */
+  const take = async () => {
+    const out = [];
+    while (out.length < HAND) {
+      if (!queue.length) { if (dry || busyMore) break; busyMore = true; let got = []; try { got = (await o.more()).filter(x => x.poster && !shownK.has(key(x))); } catch {} busyMore = false; if (!got.length) { dry = true; break; } queue = got; }
+      const x = queue.shift(); if (shownK.has(key(x))) continue; shownK.add(key(x)); out.push(x);
+    }
+    return out;
+  };
   document.querySelectorAll('.mr').forEach(x => x.remove());
   const el = document.createElement('div'); el.className = 'mr'; el.style.setProperty('--h', hue); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Your mood picks');
   const ov = String(win.overview || '').trim();
@@ -37,23 +45,31 @@ export function moodReveal(items, o = {}) {
         <div class="mr-meta"><span class="mr-score">★ <b id="mrNum">0.0</b></span>${win.year ? `<span>${esc(win.year)}</span>` : ''}${win.type === 'tv' ? '<span>TV</span>' : ''}${gname(win) ? `<span>${esc(gname(win))}</span>` : ''}</div>
         <p class="mr-ov">${esc(ov.length > 320 ? ov.slice(0, 316).replace(/\s+\S*$/, '') + '…' : ov || 'No description yet.')}</p>
         <div class="mr-btns"><button class="primary" data-go>See details</button><button data-wl>Add to watchlist</button><button data-seen>Already seen</button><button data-again>${o.again ? 'Suggest another' : 'Pick again'}</button></div></div></section>
-      <section class="mr-more"><div class="mr-mh"><h3>More for this mood</h3><button id="mrDeal" class="mr-deal">Deal new ones</button></div><div class="mr-grid" id="mrGrid"></div></section></div>`;
+      <section class="mr-more"><div class="mr-mh"><h3>More for this mood</h3></div><div class="mr-grid" id="mrGrid"></div><div class="mr-end" id="mrEnd"></div></section></div>`;
   document.body.appendChild(el); document.documentElement.classList.add('mr-open');
   requestAnimationFrame(() => el.classList.add('in'));
   count($('#mrNum', el), +win.rating || 0);
   setTimeout(() => burst($('.mr-poster', el), ['🎬', '🍿', '✨', '⭐'], 16), motion() === 'off' ? 0 : 650);
 
-  const grid = $('#mrGrid', el);
-  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: $('.mr-scroll', el), threshold: .12 }) : null;
-  const deal = () => {
-    const part = take(); const old = $$('.mr-c', grid);
-    const paint = () => {
-      grid.innerHTML = part.map((it, i) => dealCard(it, i)).join('');
-      $$('.mr-c', grid).forEach((c, i) => { if (io) io.observe(c); else c.classList.add('in'); c.style.setProperty('--d', Math.min(i, 10) * 70 + 'ms'); });
-    };
-    if (old.length && motion() !== 'off') { old.forEach((c, i) => c.classList.add('fly')); setTimeout(paint, 380); } else paint();
+  const grid = $('#mrGrid', el), end = $('#mrEnd', el), root = $('.mr-scroll', el);
+  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root, threshold: .12 }) : null;
+  let loading = false, over = false, n = 0;
+  const more = async () => {
+    if (loading || over || !el.isConnected) return; loading = true; end.innerHTML = '<div class="spin"></div>';
+    const part = await take();
+    if (!el.isConnected) return;
+    if (part.length) {
+      const base = n; n += part.length;
+      grid.insertAdjacentHTML('beforeend', part.map((it, i) => dealCard(it, base + i)).join(''));
+      $$('.mr-c:not([data-on])', grid).forEach((c, i) => { c.dataset.on = 1; c.style.setProperty('--d', Math.min(i, 10) * 70 + 'ms'); if (io) io.observe(c); else c.classList.add('in'); });
+    }
+    if (part.length < HAND) { over = true; sentinel.disconnect(); end.innerHTML = n ? '<p class="mut">That is everything for this mood. Loosen a filter, or tap Suggest another, for more.</p>' : '<p class="mut">Nothing else matched this mood. Loosen a filter and try again.</p>'; }
+    else end.innerHTML = '';
+    loading = false;
+    if (!over && end.getBoundingClientRect().top < root.getBoundingClientRect().bottom + 500) more();
   };
-  deal();
+  const sentinel = new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { root, rootMargin: '900px' });
+  sentinel.observe(end); more();
 
   el.addEventListener('click', e => {
     const x = e.target.closest('.mr-x'); if (x) return close();
@@ -69,7 +85,6 @@ export function moodReveal(items, o = {}) {
     else if (e.target.closest('[data-wl]')) { ITEMS.set(key(win), ITEMS.get(key(win)) || win); put(key(win), 'watchlist'); burst(e.target, ['✨', '🍿'], 10); toast(`Added <b>${esc(win.title)}</b> to your watchlist`, 1800); }
     else if (e.target.closest('[data-seen]')) { ITEMS.set(key(win), ITEMS.get(key(win)) || win); put(key(win), 'watched'); close(); o.again ? o.again() : moodReveal(items, { ...o, win: rest[rand(rest.length)] }); }
     else if (e.target.closest('[data-again]')) { close(); o.again ? o.again() : moodReveal(items, { ...o, win: rest[rand(rest.length)] }); }
-    else if (e.target.closest('#mrDeal')) deal();
   });
   // Cards tilt towards the pointer and catch a moving highlight.
   el.addEventListener('pointermove', e => {

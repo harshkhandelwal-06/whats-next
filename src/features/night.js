@@ -1,3 +1,4 @@
+import { setType } from '../core/type.js';
 import { L, api, norm } from '../core/api.js';
 import { likedOf, taste } from '../core/rec.js';
 import { isSafeFor } from '../core/safety.js';
@@ -61,7 +62,7 @@ export async function pageNight(m, tok) {
   drawFilters(); drawPeople(); drawShare();
   if (myCode() && canShare()) updateShare().catch(() => {});
 
-  $('#ntType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; type = b.dataset.t; gsel.clear(); drawFilters(); };
+  $('#ntType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; type = b.dataset.t; setType(type); gsel.clear(); drawFilters(); };
   $('#ntSeen').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; seenBy = b.dataset.s; drawFilters(); };
   $('#ntGen').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const g = +b.dataset.g; gsel.has(g) ? gsel.delete(g) : gsel.add(g); drawFilters(); };
   $('#ntPeople').onclick = e => {
