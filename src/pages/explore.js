@@ -1,4 +1,5 @@
 import { L, api, norm } from '../core/api.js';
+import { blocked } from '../core/taste.js';
 import { ERAS, LANGS } from '../core/config.js';
 import { isSafeFor } from '../core/safety.js';
 import { prefLang, topGenres } from '../core/rec.js';
@@ -86,7 +87,7 @@ async function calendar(el, tok, t) {
     if (tok !== RT) return;
     const seen = new Set();
     let items = got.flatMap(r => r.results || []).map(x => ({ ...norm(x, t), date: x.release_date || x.first_air_date, hype: x.popularity || 0 }))
-      .filter(it => { const k = key(it); if (seen.has(k) || !it.date || !it.poster || !isSafeFor(S.cfg.kids, it)) return false; seen.add(k); return true; });
+      .filter(it => { const k = key(it); if (seen.has(k) || !it.date || !it.poster || !isSafeFor(S.cfg.kids, it) || blocked(it)) return false; seen.add(k); return true; });
     items = items.map(it => ({ ...it, fit: it.genres.some(g => tops.includes(g)) }));
     if (RAD.fit) items = items.filter(it => it.fit);
     if (S.cfg.hideSeen) items = items.filter(it => !['watched', 'hidden'].includes(S.lib[key(it)]?.status));

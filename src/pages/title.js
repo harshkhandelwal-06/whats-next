@@ -1,5 +1,5 @@
 import { ai } from '../core/ai.js';
-import { api, norm } from '../core/api.js';
+import { api, norm, purge } from '../core/api.js';
 import { IMG, LANGS, RATES } from '../core/config.js';
 import { S, save } from '../core/state.js';
 import { $, $$, esc, key } from '../core/utils.js';
@@ -25,7 +25,7 @@ export async function pageTitle(m, tok, type, id, embed = false) {
   const pr = (label, arr) => arr?.length ? `<div class="prov"><span class="lbl">${label}</span>${arr.map(p => `<span class="${mine.has(p.provider_id) ? 'mine' : ''}" title="${esc(p.provider_name)}"><img src="${IMG}w92${p.logo_path}" alt="${esc(p.provider_name)}"></span>`).join('')}</div>` : '';
   const dirs = type === 'movie' ? (d.credits?.crew || []).filter(c => c.job === 'Director') : (d.created_by || []);
   const cast = (d.credits?.cast || []).slice(0, 24);
-  const seen = new Set(), more = [...(d.recommendations?.results || []), ...(d.similar?.results || [])].filter(x => { const dt = x.release_date || x.first_air_date; return (!dt || dt <= new Date().toISOString().slice(0, 10)) && !seen.has(x.id) && seen.add(x.id); }).slice(0, 24).map(x => norm(x, type));
+  const seen = new Set(), more = (await purge([...(d.recommendations?.results || []), ...(d.similar?.results || [])], `/${type}/${id}`)).filter(x => { const dt = x.release_date || x.first_air_date; return (!dt || dt <= new Date().toISOString().slice(0, 10)) && !seen.has(x.id) && seen.add(x.id); }).slice(0, 24).map(x => norm(x, type));
   const runtime = type === 'movie' ? (d.runtime ? Math.floor(d.runtime / 60) + 'h ' + d.runtime % 60 + 'm' : '') : (d.number_of_seasons ? `${d.number_of_seasons} season${d.number_of_seasons > 1 ? 's' : ''} · ${d.number_of_episodes} eps` : '');
   const rid = 'rv' + d.id + (embed ? 'q' : ''), imdb = d.external_ids?.imdb_id, revs = REVS[rid] = (d.reviews?.results || []).filter(r => clean(r.content).length > 40);
   const word = type === 'movie' ? 'movie' : 'show';

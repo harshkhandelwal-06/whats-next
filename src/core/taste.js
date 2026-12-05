@@ -2,9 +2,12 @@
 // what the home screen recommends until they edit or clear it. It is saved with the profile (cfg.note).
 import { S } from './state.js';
 
+const HEROES = ['batman', 'superman', 'spider-?man', 'spider-verse', 'x-men', 'wolverine', 'deadpool', 'iron man', 'captain america', 'captain marvel', 'the marvels', 'thor', 'hulk', 'she-hulk', 'black widow', 'black panther', 'ant-man', 'doctor strange', 'shang-chi', 'eternals', 'guardians of the galaxy', 'fantastic four', 'daredevil', 'the punisher', 'jessica jones', 'luke cage', 'iron fist', 'moon knight', 'ms\\.? marvel', 'wandavision', 'hawkeye', 'loki', 'falcon and the winter soldier', 'agatha all along', 'ironheart', 'werewolf by night', 'blade(?! runner)', 'venom', 'morbius', 'kraven', 'madame web', 'aquaman', 'shazam', 'the flash', 'wonder woman', 'green lantern', 'justice league', 'suicide squad', 'the suicide squad', 'peacemaker', 'black adam', 'blue beetle', 'batgirl', 'batwoman', 'supergirl', 'smallville', 'gotham', 'pennyworth', 'titans', 'doom patrol', 'watchmen', 'kick-ass', 'hancock', 'the incredibles', 'big hero 6', 'the boys', 'gen v', 'invincible', 'the umbrella academy', 'the tick', 'legion', 'jupiter.s legacy', 'my hero academia', 'one-punch man', 'one punch man', 'sky high', 'chronicle', 'megamind', 'unbreakable', 'arrow', 'the gifted', 'agents of s\\.h\\.i\\.e\\.l\\.d\\.', 'the joker', 'joker', 'catwoman', 'dark phoenix', 'new mutants', 'logan(?! lucky)', 'x-?men', 'avengers', 'ultraman', 'kamen rider', 'power rangers'].join('|');
+
 /* say = how a person might mention it, re = how it shows up in a title or blurb, g = TMDB genre ids it stands for. */
 const TOPICS = [
-  { id: 'hero', name: 'superheroes', say: /super\s?-?hero|marvel|\bdc\b|avengers|comic\s?-?book|batman|superman|spider\s?-?man|x-men|capes?\b/, re: /super\s?-?hero|marvel|avengers|batman|superman|spider\s?-?man|x-men|justice league|comic[- ]book|super\s?-?powers?|mutants?\b|\bdc comics\b/i, g: [] },
+  { id: 'hero', name: 'superheroes', say: /super\s?-?hero|marvel|\bdc\b|avengers|comic\s?-?book|batman|superman|spider\s?-?man|x-men|capes?\b/, re: new RegExp('super\\s?-?hero|marvel|avengers|justice league|comic[- ]book|super\\s?-?(powers?|human|villain)|mutants?\\b|\\bdc (comics|universe)|vigilante|caped|masked (crime|hero|avenger)', 'i'), tre: new RegExp('^(the )?(' + HEROES + ')\\b', 'i'),
+    kw: /^(superhero|superheroes|dc comics|marvel comics|marvel cinematic universe|dc extended universe|superhero team|supervillain|super power|superhuman|female superhero)/, q: ['superhero', 'dc comics', 'marvel cinematic universe', 'supervillain', 'super power'], cg: [28, 12, 14, 878, 10759, 10765, 16, 18, 35, 80], g: [] },
   { id: 'horror', name: 'horror', say: /horror|scary|creepy|spooky|slasher|jump ?scares?/, re: /\bslasher|haunted|possess(ed|ion)|demonic|serial killer/i, g: [27] },
   { id: 'romance', name: 'romance', say: /romance|romantic|rom-?com|love stor|mushy|cheesy love/, re: /\bromance|falls? in love|love story/i, g: [10749] },
   { id: 'war', name: 'war', say: /\bwars?\b|military|battlefield|soldiers?/, re: /\bworld war|battlefield|soldiers?\b/i, g: [10752] },
@@ -26,8 +29,10 @@ const TOPICS = [
   { id: 'kids', name: 'kids’ shows', say: /\bkids?\b|childish|children/, re: /$^/, g: [10762] },
 ];
 
+const ERA_OLD = /\b(not|no|nothing|never|avoid|skip|without|nor)\b[^,.;]*\b(old|older|ancient|dated|vintage|classics?)\b/;
+const ERA_NEW = /\b(recent|modern|newer|latest|new releases?|only new|brand new)\b/;
 const NEG = /\b(not in the mood|no more|not into|not a fan|don'?t want|do not want|don'?t like|do not like|dont want|dont like|avoid|skip|hate|sick of|tired of|bored of|fed up|without|never|nothing|no\b|not\b|less)\b/;
-const CUE = /\b(i am|i'm|im|i do not|i don'?t|dont|not in the mood for|not in the mood of|not in the mood|in the mood for|in the mood|want|wanna|love|like|prefer|crave|into|more|less|no more|avoid|skip|hate|sick of|tired of|bored of|fed up with|fed up|without|never|nothing|please|right now|today|tonight|anything|with|any|for|of|to|see|watch|watching|recommend|recommendations?|suggest|me|my|the|a|an|and|or|but|also|just|really|too|much|stuff|things?|type|types|kind|kinds|genre|genres|movies?|films?|shows?|series|tv|content|that|those|these|this|is|are|be|have|has|get|got|some|so|very|not|no)\b/g;
+const CUE = /\b(old|older|ancient|dated|vintage|classics?|recent|modern|newer|latest|new|i am|i'm|im|i do not|i don'?t|dont|not in the mood for|not in the mood of|not in the mood|in the mood for|in the mood|want|wanna|love|like|prefer|crave|into|more|less|no more|avoid|skip|hate|sick of|tired of|bored of|fed up with|fed up|without|never|nothing|please|right now|today|tonight|anything|with|any|for|of|to|see|watch|watching|recommend|recommendations?|suggest|me|my|the|a|an|and|or|but|also|just|really|too|much|stuff|things?|type|types|kind|kinds|genre|genres|movies?|films?|shows?|series|tv|content|that|those|these|this|is|are|be|have|has|get|got|some|so|very|not|no)\b/g;
 
 const POS = /\b(want|wanna|love|crave|prefer|into|more|in the mood for|feel like|only)\b/;
 let memo = { text: null, val: null };
@@ -51,7 +56,11 @@ export function parse(text) {
     });
   }
   for (const id of avoid.keys()) want.delete(id);
-  const val = { avoid: [...avoid.values()], want: [...want.values()], words: [...words].slice(0, 8) };
+  const yr = new Date().getFullYear();
+  let minYear = 0;
+  if (ERA_OLD.test(t)) minYear = 2000;
+  else if (ERA_NEW.test(t) && !/\b(not|no|nothing|never)\b[^,.;]*\b(recent|modern|new|newer|latest)\b/.test(t)) minYear = yr - 12;
+  const val = { avoid: [...avoid.values()], want: [...want.values()], words: [...words].slice(0, 8), minYear };
   val.re = val.words.length ? new RegExp('\\b(' + val.words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'i') : null;
   memo = { text: t, val };
   return val;
@@ -66,15 +75,19 @@ const cur = type => parse(note(type));
 /** Short, readable list of what the note was understood to mean. */
 export function summary(text = note(), type) {
   const p = parse(text);
-  return { skip: [...p.avoid.map(x => x.name), ...p.words], lean: p.want.map(x => x.name) };
+  return { skip: [...p.avoid.map(x => x.name), ...p.words, ...(p.minYear ? ['titles before ' + p.minYear] : [])], lean: p.want.map(x => x.name) };
 }
 
-const hits = (tp, it) => (tp.g || []).some(g => (it.genres || []).includes(g)) || (tp.fn ? tp.fn(it) : false) || (tp.re ? tp.re.test((it.title || '') + ' ' + (it.overview || '')) : false);
+/** Keyword names TMDB lists for a title, kept by "type:id" once they have been fetched. */
+export const KW = new Map();
+const kws = it => KW.get(it.type + ':' + it.id);
+const hits = (tp, it) => (tp.kw && (kws(it) || []).some(n => tp.kw.test(n))) || (tp.g || []).some(g => (it.genres || []).includes(g)) || (tp.fn ? tp.fn(it) : false) || (tp.re ? tp.re.test((it.title || '') + ' ' + (it.overview || '')) : false) || (tp.tre ? tp.tre.test(it.title || '') : false);
 
 /** True when a title is something the person said they are not in the mood for (in the note for its own type). */
 export function blocked(it) {
   if (!it || it.type === 'person' || !note(it.type)) return false;
   const p = cur(it.type);
+  if (p.minYear && +it.year && +it.year < p.minYear) return true;
   return p.avoid.some(tp => hits(tp, it)) || !!(p.re && p.re.test((it.title || '') + ' ' + (it.overview || '')));
 }
 
@@ -83,3 +96,15 @@ export function lean(it) { if (!it || !note(it.type)) return 0; return cur(it.ty
 
 /** One line for the AI, so its picks respect the note too. */
 export const noteBrief = type => note(type) ? `\nTHE VIEWER SAYS RIGHT NOW (follow strictly, in their words): "${note(type)}"` : '';
+
+/** What to ask TMDB to leave out of a Discover list: keyword searches to resolve, and the earliest year allowed. */
+export function discoverRules(type) {
+  if (!note(type)) return { q: [], minYear: 0 };
+  const p = cur(type);
+  return { q: p.avoid.flatMap(tp => tp.q || []), minYear: p.minYear };
+}
+/** True when a title's keywords still need fetching to tell whether it is something the person skips. */
+export function needsKeywords(it) {
+  if (!it || !note(it.type) || KW.has(it.type + ':' + it.id)) return false;
+  return cur(it.type).avoid.some(tp => tp.kw && (!tp.cg || (it.genres || []).some(g => tp.cg.includes(g))));
+}

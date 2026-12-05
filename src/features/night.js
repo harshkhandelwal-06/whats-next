@@ -1,4 +1,5 @@
 import { setType } from '../core/type.js';
+import { blocked } from '../core/taste.js';
 import { L, api, norm } from '../core/api.js';
 import { likedOf, taste } from '../core/rec.js';
 import { isSafeFor } from '../core/safety.js';
@@ -118,7 +119,7 @@ export async function pageNight(m, tok) {
       api(`/${type}/top_rated`, { page: 1 + rand(3) }).then(r => r.results).catch(() => []),
     ]);
     const seen = new Set(), items = [];
-    for (const x of pages.flat()) { const it = norm(x, type), k = key(it); if (seen.has(k) || !it.poster || !isSafeFor(kids, it)) continue; if (gsel.size && !it.genres.some(g => gsel.has(g))) continue; seen.add(k); items.push(it); }
+    for (const x of pages.flat()) { const it = norm(x, type), k = key(it); if (seen.has(k) || !it.poster || !isSafeFor(kids, it) || blocked(it)) continue; if (gsel.size && !it.genres.some(g => gsel.has(g))) continue; seen.add(k); items.push(it); }
     const cap = { none: 0, one: 1, any: 99 }[seenBy];
     const ranked = items.map(it => ({ it, ...groupScore(it, who) })).filter(r => r.per.filter(x => x.seen).length <= cap).sort((a, b) => b.score - a.score).slice(0, 15);
     if (!ranked.length) { out.innerHTML = '<p class="mut empty">Nothing matches those filters. Try allowing titles one person has seen, or fewer genres.</p>'; return; }

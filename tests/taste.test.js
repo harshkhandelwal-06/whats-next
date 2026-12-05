@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { S } from '../src/core/state.js';
-import { blocked, lean, note, parse, setNote, summary } from '../src/core/taste.js';
+import { blocked, KW, discoverRules, needsKeywords, lean, note, parse, setNote, summary } from '../src/core/taste.js';
 
 const T = (o = {}) => ({ id: 1, type: 'movie', title: 'X', overview: '', genres: [], lang: 'en', ...o });
 beforeEach(() => { setNote('', 'movie'); setNote('', 'tv'); });
@@ -43,5 +43,20 @@ describe('mood button in the top bar', () => {
     expect(note('tv')).toContain('No reality shows'); expect(note('movie')).toBe('');
     expect(document.querySelector('#moodBtn').classList.contains('has')).toBe(true); expect(document.querySelector('#moodPop')).toBeFalsy();
     S.cfg.type = 'movie'; setNote('', 'tv');
+  });
+
+  it('catches superhero titles by name or TMDB keyword, and understands "not too old"', () => {
+    setNote('no superheroes, not too old ,no anime', 'movie');
+    expect(summary().skip).toEqual(['superheroes', 'anime', 'titles before 2000']);
+    for (const t of ['Deadpool & Wolverine', 'Thor: Ragnarok', 'The Batman', 'Logan']) expect(blocked(T({ title: t, year: '2020' }))).toBe(true);
+    expect(blocked(T({ title: 'Logan Lucky', year: '2017' }))).toBe(false);
+    expect(blocked(T({ title: 'Heat', year: '1995' }))).toBe(true);          // before 2000
+    expect(blocked(T({ title: 'Dune', year: '2021' }))).toBe(false);
+    expect(blocked(T({ title: 'Spirited Away', year: '2001', lang: 'ja', genres: [16] }))).toBe(true);
+    const odd = T({ id: 77, title: 'Mystery Powers', year: '2019', genres: [28] });
+    expect(needsKeywords(odd)).toBe(true); expect(blocked(odd)).toBe(false);
+    KW.set('movie:77', ['superhero', 'based on comic']); expect(blocked(odd)).toBe(true); KW.delete('movie:77');
+    expect(discoverRules('movie').minYear).toBe(2000); expect(discoverRules('movie').q).toContain('superhero');
+    expect(discoverRules('tv').q).toEqual([]);                              // the TV note is separate
   });
 });

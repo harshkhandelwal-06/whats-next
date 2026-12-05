@@ -3,6 +3,7 @@ import { ITEMS, S } from './state.js';
 import { key } from './utils.js';
 import { isSafeFor } from './safety.js';
 import { cget, cset } from './store.js';
+import { blocked, discoverRules, needsKeywords, KW } from './taste.js';
 
 export const cache = new Map();
 const inflight = new Map();
@@ -17,11 +18,46 @@ const free = () => { const n = waiting.shift(); if (n) n(); else active--; };
 /* Titles that have not come out yet are hidden everywhere except search, people, the release radar and Browse with its toggle on. */
 const today = () => new Date().toISOString().slice(0, 10);
 const keepable = x => { const d = x.release_date || x.first_air_date; return !d || d <= today(); };
+/* The mood note ("no superheroes, not too old") is applied here, so every list in the app respects it:
+   Discover lists ask TMDB to leave those keywords out and start at the earliest year allowed,
+   and every other list (trending, recommendations, similar...) is checked against each title's TMDB keywords. */
+const KID = new Map();
+const kwIds = async qs => {
+  const out = [];
+  for (const q of qs) {
+    if (!KID.has(q)) KID.set(q, rawApi('/search/keyword', { query: q }).then(j => (j.results || []).filter(k => { const n = String(k.name).toLowerCase(); return n === q || n.startsWith(q + ' ('); }).map(k => k.id)).catch(() => { KID.delete(q); return []; }));
+    out.push(...await KID.get(q));
+  }
+  return out;
+};
+const typeOf = (path, x) => /^\/(movie|tv)\b/.test(path) ? path.split('/')[1] : /^\/(trending|discover)\/(movie|tv)/.test(path) ? path.split('/')[2] : x.media_type === 'tv' ? 'tv' : 'movie';
+const asItem = (x, type) => ({ id: x.id, type, title: x.title || x.name || '', overview: x.overview || '', genres: x.genre_ids || [], lang: x.original_language || '', year: (x.release_date || x.first_air_date || '').slice(0, 4) });
+/** Drop titles the mood note rules out, fetching TMDB keywords for the ones that could be in doubt. */
+export async function purge(list, path = '') {
+  if (!Array.isArray(list) || !list.length) return list;
+  const rows = list.filter(x => x && x.media_type !== 'person').map(x => ({ x, it: asItem(x, typeOf(path, x)) }));
+  if (!rows.some(r => note0(r.it.type))) return list;
+  await Promise.all(rows.filter(r => needsKeywords(r.it)).map(async ({ it }) => {
+    try { const j = await rawApi(`/${it.type}/${it.id}/keywords`); KW.set(it.type + ':' + it.id, (j.keywords || j.results || []).map(k => String(k.name).toLowerCase())); }
+    catch { /* unknown keywords: the title and blurb checks still apply */ }
+  }));
+  const drop = new Set(rows.filter(r => blocked(r.it)).map(r => r.x));
+  return list.filter(x => !drop.has(x));
+}
+const note0 = type => String(S.cfg?.notes?.[type === 'tv' ? 'tv' : 'movie'] || '').trim();
 export async function api(path, params = {}) {
   const { unreleased, ...rest } = params;
+  const disc = /^\/discover\/(movie|tv)$/.exec(path);
+  if (disc && S.cfg?.notes) {
+    const t = disc[1], rule = discoverRules(t);
+    if (rule.q.length && !rest.without_keywords) { const ids = await kwIds(rule.q); if (ids.length) rest.without_keywords = ids.join('|'); }
+    const dk = t === 'tv' ? 'first_air_date' : 'primary_release_date';
+    if (rule.minYear && !Object.keys(rest).some(k => k.startsWith(dk) || /^(year|first_air_date_year|primary_release_year)$/.test(k))) rest[dk + '.gte'] = rule.minYear + '-01-01';
+  }
   const j = await rawApi(path, rest);
-  if (unreleased || !j || !Array.isArray(j.results) || /^\/(search|person|collection|genre|watch)/.test(path)) return j;
-  return { ...j, results: j.results.filter(keepable) };
+  if (!j || !Array.isArray(j.results) || /^\/(search|person|collection|genre|watch|discover\/.*\/keywords)/.test(path) || /\/(keywords|videos|images|credits|reviews)$/.test(path)) return j;
+  const kept = unreleased ? j.results : j.results.filter(keepable);
+  return { ...j, results: /^\/(movie|tv)\/\d+$/.test(path) ? kept : await purge(kept, path) };
 }
 
 async function rawApi(path, params = {}) {
@@ -72,5 +108,5 @@ export function norm(x, type) {
 export const isSeen = it => ['watched', 'hidden'].includes(S.lib[key(it)]?.status);
 export const L = (path, params, type) => async page => {
   const r = await api(path, { ...params, page });
-  return { results: (r.results || []).map(x => norm(x, type)).filter(it => isSafeFor(S.cfg.kids, it)), total_pages: Math.min(r.total_pages || 1, 500) };
+  return { results: (r.results || []).map(x => norm(x, type)).filter(it => isSafeFor(S.cfg.kids, it) && !blocked(it)), total_pages: Math.min(r.total_pages || 1, 500) };
 };

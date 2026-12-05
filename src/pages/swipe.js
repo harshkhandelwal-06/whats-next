@@ -39,6 +39,7 @@ const sb = (d, label, title) => `<div class="sb ${d}"><button data-sw="${d}" tit
 
 export async function pageSwipe(m, tok) {
   if (deckType !== S.cfg.type) { DECK = []; HIST = []; deckType = S.cfg.type; }
+  DECK = DECK.filter(x => !blocked(x));   // a mood note saved since the deck was built
   m.innerHTML = `<div class="swipe">
     <div class="sw-head"><div><h1>Swipe</h1><p class="mut">Go with your gut. Every swipe sharpens your picks.</p></div>
       <div class="sw-stats" aria-live="polite"><span><b id="swS">${SW.right}</b> seen</span><span><b id="swW">${SW.up}</b> saved</span><span><b id="swN">${SW.left + SW.down}</b> skipped</span></div></div>
