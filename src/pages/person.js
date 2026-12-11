@@ -1,4 +1,5 @@
 import { api, norm } from '../core/api.js';
+import { navBar } from '../core/trail.js';
 import { IMG } from '../core/config.js';
 import { toggle } from '../core/library.js';
 import { $, $$, esc } from '../core/utils.js';
@@ -15,7 +16,7 @@ export async function pagePerson(m, tok, id) {
   const known = items.slice(0, 12);
   const age = d.birthday ? ` · born ${d.birthday}${d.place_of_birth ? ' in ' + d.place_of_birth : ''}` : '';
   let flt = 'all';
-  m.innerHTML = `<div class="dt" style="padding-top:0">${d.profile_path ? `<img class="pimg" style="width:200px" src="${IMG}w342${d.profile_path}" alt="">` : ''}
+  m.innerHTML = navBar(true) + `<div class="dt" style="padding-top:0">${d.profile_path ? `<img class="pimg" style="width:200px" src="${IMG}w342${d.profile_path}" alt="">` : ''}
     <div><h1>${esc(d.name)}</h1><div class="sub">${esc(d.known_for_department || '')}${esc(age)}</div>
     <p class="bio" id="bio" style="margin-top:12px">${esc(d.biography || 'No biography available.')}</p>
     <p class="links" style="margin-top:10px"><a target="_blank" rel="noopener" href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(d.name)}">Wikipedia</a><a target="_blank" rel="noopener" href="https://www.themoviedb.org/person/${id}">TMDB</a></p></div></div>
@@ -31,5 +32,5 @@ export async function pageCollection(m, tok, id) {
   const d = await api(`/collection/${id}`);
   if (tok !== RT) return;
   const parts = (d.parts || []).sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '')).map(x => norm(x, 'movie'));
-  m.innerHTML = `<div class="head"><h1>${esc(d.name)}</h1></div><p class="sub" style="max-width:800px;margin-bottom:16px">${esc(d.overview || '')}</p><div class="grid">${parts.map(card).join('')}</div>`;
+  m.innerHTML = navBar(true) + `<div class="head"><h1>${esc(d.name)}</h1></div><p class="sub" style="max-width:800px;margin-bottom:16px">${esc(d.overview || '')}</p><div class="grid">${parts.map(card).join('')}</div>`;
 }

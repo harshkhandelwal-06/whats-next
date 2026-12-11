@@ -68,3 +68,13 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 /* every page eases in */
 #view.enter{animation:viewIn .45s var(--ease)}
 @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* Back / Home on detail pages */
+.dnav{display:flex;gap:8px;margin:0 0 14px;position:relative;z-index:4}
+.hero>.dnav{position:absolute;top:16px;left:var(--pad,32px)}
+@media(max-width:1020px){.hero>.dnav{left:16px}}
+.dn{font:600 13px/1 Inter,system-ui,sans-serif;color:var(--tx,#fff);background:rgba(var(--bgr,12,12,16),.55);border:1px solid var(--bd,rgba(255,255,255,.16));border-radius:999px;padding:9px 15px;cursor:pointer;text-decoration:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,border-color .2s,transform .2s}
+.dn:hover{border-color:var(--ac,#e11d48);background:rgba(var(--acr,225,29,72),.18);transform:translateY(-1px)}
+.qnav{position:absolute;top:12px;left:14px;z-index:6;display:flex;gap:8px}
+.qnav button{font:600 13px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(10,10,14,.62);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 15px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,border-color .2s}
+.qnav button:hover{border-color:var(--ac,#e11d48);background:rgba(var(--acr,225,29,72),.35)}

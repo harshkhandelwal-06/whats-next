@@ -1,4 +1,5 @@
 // Quick-view popup: trailer, where to watch, cast and "if you like this". Opens when a poster is clicked.
+import { markFrom, onReopen } from '../core/trail.js';
 import { openTheater, closeTheater } from './theater.js';
 import { api, norm } from '../core/api.js';
 import { IMG, RATES } from '../core/config.js';
@@ -18,7 +19,11 @@ export function matchPct(it) {
   return Math.round(Math.min(98, Math.max(35, 62 + sc * 34)));
 }
 
+/* Titles opened one after another from inside the quick view; Back walks them in reverse. */
+let STACK = [], CURQ = null;
+const stackNow = () => STACK.map(x => ({ ...x }));
 export const closeQuick = instant => {
+  if (instant !== 'keep') { STACK = []; CURQ = null; }
   TOK++; const el = $('#qv'); if (!el) return;
   const done = () => { el.remove(); document.body.classList.remove('noscroll'); };
   if (instant || typeof el.animate !== 'function' || el.dataset.closing) return done();
@@ -36,11 +41,17 @@ const actions = (k, type, id, im, name) => {
     ${st === 'watched' ? `<span class="qrate">${RATES.map(([v, em, n]) => `<button class="${e.my === v ? 'on' : ''}" data-rate="${v}" data-k="${k}" title="${n}">${em}</button>`).join('')}</span>` : ''}`;
 };
 
-export async function openQuick(type, id) {
-  closeQuick(true);
+export async function openQuick(type, id, opts = {}) {
+  const wasOpen = !!$('#qv') && CURQ;
+  if (opts.stack) STACK = opts.stack; else if (opts.back) { /* the stack was already popped */ } else if (wasOpen && !(CURQ.type === type && String(CURQ.id) === String(id))) STACK.push(CURQ); else if (!wasOpen) STACK = [];
+  closeQuick('keep'); CURQ = { type, id };
   const tok = ++TOK, el = document.createElement('div'); el.id = 'qv'; el.className = 'modal qvm';
   el.innerHTML = `<div class="qv" role="dialog" aria-modal="true" aria-label="Quick view"><button class="qx" data-qclose aria-label="Close">✕</button><div class="qv-load"><div class="spin"></div></div></div>`;
-  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-qclose]')) closeQuick(); });
+  el.addEventListener('click', e => {
+    if (e.target.closest('[data-qback]')) { const p = STACK.pop(); if (p) openQuick(p.type, p.id, { back: true }); return; }
+    if (e.target.closest('[data-qhome]')) { closeQuick(); location.hash = '#/'; return; }
+    if (e.target === el || e.target.closest('[data-qclose]')) closeQuick();
+  });
   document.body.appendChild(el); document.body.classList.add('noscroll');
   let d; try { d = await api(`/${type}/${id}`, PARAMS); } catch { if (tok === TOK) { $('.qv', el).innerHTML = `<button class="qx" data-qclose>✕</button><p class="empty">Couldn't load this title. Check your connection and try again.</p>`; } return; }
   if (tok !== TOK) return;
@@ -52,7 +63,7 @@ export async function openQuick(type, id) {
   const dirs = type === 'movie' ? (d.credits?.crew || []).filter(c => c.job === 'Director') : (d.created_by || []);
   const rt = type === 'movie' ? (d.runtime ? Math.floor(d.runtime / 60) + 'h ' + d.runtime % 60 + 'm' : '') : (d.number_of_seasons ? `${d.number_of_seasons} season${d.number_of_seasons > 1 ? 's' : ''}` : '');
   const im = d.external_ids?.imdb_id, mp = matchPct(it);
-  box.innerHTML = `<button class="qx" data-qclose aria-label="Close">✕</button>
+  box.innerHTML = `<button class="qx" data-qclose aria-label="Close">✕</button>${STACK.length ? '<div class="qnav"><button data-qback type="button">‹ Back</button><button data-qhome type="button">Home</button></div>' : ''}
     <div class="qv-head" style="background-image:url(${d.backdrop_path ? IMG + 'w1280' + d.backdrop_path : ''})">
       ${tr ? `<iframe id="qvf" title="Trailer" src="https://www.youtube-nocookie.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&showinfo=0" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="qctl"><button class="qmute" id="qtheater" aria-label="Open theater mode">⛶ Theater</button><button class="qmute" id="qplay" aria-label="Pause">❚❚ Pause</button><button class="qmute" id="qmute" aria-label="Unmute">Sound off</button></div>` : ''}
       <div class="qv-fade"></div><h2 class="qv-t">${esc(it.title)}</h2></div>
@@ -117,7 +128,7 @@ export async function openQuick(type, id) {
   body.addEventListener('click', e => {
         const q = e.target.closest('[data-qv]'); if (q) { const [t, i] = q.dataset.qv.split(':'); openQuick(t, i); return; }
     if (e.target.closest('[data-act],[data-rate]')) setTimeout(() => { const a = $('#qvActs'); if (a) a.innerHTML = actions(k, type, id, im, it.title); paintTrk(); }, 30);
-    if (e.target.closest('[data-person],[data-genre],[data-settings],a[href^="#/"]')) setTimeout(closeQuick, 0);
+    if (e.target.closest('[data-person],[data-genre],[data-settings],a[href^="#/"]')) { markFrom({ hash: location.hash, qv: { type, id, stack: stackNow() } }); setTimeout(closeQuick, 0); }
   });
 }
 
@@ -130,3 +141,5 @@ document.addEventListener('mouseover', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#qv')) closeQuick(); });
 window.addEventListener('hashchange', closeQuick);
+
+onReopen(qv => openQuick(qv.type, qv.id, { stack: qv.stack }));

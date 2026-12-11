@@ -5,6 +5,7 @@ import { S, save } from '../core/state.js';
 import { $, $$, esc, key } from '../core/utils.js';
 import { enrichTrk, trkHtml } from '../features/tracker.js';
 import { RT } from '../router.js';
+import { navBar } from '../core/trail.js';
 import { accentFrom, card, ring } from '../ui/components.js';
 
 export let CUR = null;
@@ -29,7 +30,7 @@ export async function pageTitle(m, tok, type, id, embed = false) {
   const runtime = type === 'movie' ? (d.runtime ? Math.floor(d.runtime / 60) + 'h ' + d.runtime % 60 + 'm' : '') : (d.number_of_seasons ? `${d.number_of_seasons} season${d.number_of_seasons > 1 ? 's' : ''} · ${d.number_of_episodes} eps` : '');
   const rid = 'rv' + d.id + (embed ? 'q' : ''), imdb = d.external_ids?.imdb_id, revs = REVS[rid] = (d.reviews?.results || []).filter(r => clean(r.content).length > 40);
   const word = type === 'movie' ? 'movie' : 'show';
-  let html = `<div class="hero"><div class="hbg"><div class="kb" style="background-image:url(${d.backdrop_path ? IMG + 'w1280' + d.backdrop_path : ''})"></div></div><div class="dt">
+  let html = `<div class="hero">${embed ? '' : navBar()}<div class="hbg"><div class="kb" style="background-image:url(${d.backdrop_path ? IMG + 'w1280' + d.backdrop_path : ''})"></div></div><div class="dt">
     ${d.poster_path ? `<img class="pimg tilt" src="${IMG}w500${d.poster_path}" alt="">` : ''}
     <div class="tx"><h1>${esc(it.title)} <span class="sub">${esc(it.year ? '(' + it.year + ')' : '')}</span></h1>
     ${d.tagline ? `<div class="tag">${esc(d.tagline)}</div>` : ''}
