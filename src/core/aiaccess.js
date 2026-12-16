@@ -19,7 +19,6 @@ export async function viaServer({ system, messages, tier, max, json }, limit = 1
   let j = {}; try { j = await r.json(); } catch {}
   if (r.ok && j.text) return j.text;
   if (r.status === 404) { off = true; throw Object.assign(new Error('The AI is not set up on this server yet.'), { busy: true, note: '' }); }
-  if (r.status === 429 && j.code === 'limit') throw Object.assign(new Error(j.error), { busy: true, note: j.error + ' This answer comes from the movie database instead. ' });
   if (r.status === 401) throw new Error(j.error || 'Sign in again to use the AI.');
   throw Object.assign(new Error(j.error || 'The AI could not answer that.'), { busy: r.status >= 500 || !!j.busy });
 }

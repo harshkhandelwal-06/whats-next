@@ -1,6 +1,5 @@
 import { api, cache } from '../core/api.js';
-import { DEFAULT_TMDB } from '../core/config.js';
-import { IMG, LANGS, REGIONS } from '../core/config.js';
+import { DEFAULT_TMDB, IMG, LANGS, REGIONS } from '../core/config.js';
 import { toast, toggle } from '../core/library.js';
 import { S, save } from '../core/state.js';
 import { hasServer, syncNow } from '../core/sync.js';
@@ -36,8 +35,8 @@ export async function openSettings() {
    </section>
    <section class="sp" data-p="str"><h2>Streaming</h2><p class="sub">Pick the services you pay for and we'll show where things are playing.</p><div class="pl" id="sProv"><div class="spin"></div></div></section>
    <section class="sp" data-p="ai"><h2>AI and scores</h2>
-     <div class="sgrp"><b>Gemini AI <em>optional</em></b><span>The AI is included with your account, with a daily limit. Add your own free key (aistudio.google.com/apikey, sent only to Google) for unlimited use and the AI review summaries.</span><input id="sAi" type="password" placeholder="Gemini API key (AIza…)" value="${esc(S.cfg.geminiKey)}" autocomplete="off"></div>
-     <div class="sgrp"><b>Critic scores <em>optional</em></b><span>A free key from omdbapi.com adds IMDb, Rotten Tomatoes and Metacritic.</span><input id="sOmdb" placeholder="OMDb API key" value="${esc(S.cfg.omdbKey)}" autocomplete="off"></div>
+     <div class="sgrp"><b>Gemini AI <em>optional</em></b><span>The AI is built in, with no key needed. Add your own free key (aistudio.google.com/apikey, sent only to Google) only if you would rather use yours.</span><input id="sAi" type="password" placeholder="Gemini API key (AIza…)" value="${esc(S.cfg.geminiKey)}" autocomplete="off"></div>
+     <div class="sgrp"><b>Critic scores <em>optional</em></b><span>IMDb, Rotten Tomatoes and Metacritic scores are built in when the app has a key. Add your own from omdbapi.com only if you want to.</span><input id="sOmdb" placeholder="OMDb API key" value="${esc(S.cfg.omdbKey)}" autocomplete="off"></div>
    </section>
    <section class="sp" data-p="acc"><h2>Account and sync</h2>
      <div class="gbox"><div class="gu"><span class="av">${esc(((acct?.name || acct?.email || '?')[0] || '?').toUpperCase())}</span><div><b>${esc(acct?.name || (acct?.email || '').split('@')[0])}</b><br><span class="sub">${esc(acct?.email || '')}</span></div></div>

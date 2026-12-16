@@ -1,7 +1,7 @@
 import { ai } from '../core/ai.js';
 import { aiOn } from '../core/aiaccess.js';
 import { api, norm, purge } from '../core/api.js';
-import { IMG, LANGS, RATES } from '../core/config.js';
+import { DEFAULT_OMDB, IMG, LANGS, RATES } from '../core/config.js';
 import { S, save } from '../core/state.js';
 import { $, $$, esc, key } from '../core/utils.js';
 import { enrichTrk, trkHtml } from '../features/tracker.js';
@@ -62,7 +62,7 @@ export async function pageTitle(m, tok, type, id, embed = false) {
   m.innerHTML = html;
   if (!embed) { CUR.trailer = trailer; paintActions(); accentFrom(d.poster_path, m); }
   // critic scores (optional OMDb key)
-  if (S.cfg.omdbKey && imdb) fetch(`https://www.omdbapi.com/?i=${imdb}&apikey=${encodeURIComponent(S.cfg.omdbKey.trim())}`).then(r => r.json()).then(o => {
+  if ((S.cfg.omdbKey || DEFAULT_OMDB) && imdb) fetch(`https://www.omdbapi.com/?i=${imdb}&apikey=${encodeURIComponent((S.cfg.omdbKey || DEFAULT_OMDB).trim())}`).then(r => r.json()).then(o => {
     if ((!embed && tok !== RT) || !$('#crit') || o.Response === 'False') return;
     const rt = (o.Ratings || []).find(x => x.Source === 'Rotten Tomatoes')?.Value, mc = (o.Ratings || []).find(x => x.Source === 'Metacritic')?.Value;
     $('#crit').innerHTML = [o.imdbRating && o.imdbRating !== 'N/A' ? `<b>IMDb</b> ${esc(o.imdbRating)}` : '', rt ? `Rotten Tomatoes ${esc(rt)}` : '', mc ? `<b>Metacritic</b> ${esc(mc.split('/')[0])}` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
@@ -72,7 +72,7 @@ export async function pageTitle(m, tok, type, id, embed = false) {
   const showSum = txt => sb.innerHTML = `<div class="sumtxt">${esc(txt).replace(/\n+/g, '<br>')}</div>`;
   if (S.sum[k]) showSum(S.sum[k]);
   else if (revs.length) {
-    if (S.cfg.geminiKey) {
+    if (aiOn()) {
       sb.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
       ai(`Summarise audience reviews of a ${word} in two short lines. Line 1 starts "Loved:" (what people praise). Line 2 starts "Mixed:" (common criticism). Plain language, under 28 words per line. ABSOLUTELY no plot spoilers.`,
         [{ role: 'user', content: `${it.title} (${it.year}). Reviews:\n` + revs.slice(0, 5).map(r => clean(r.content).slice(0, 700)).join('\n---\n') }], { tier: 'fast', max: 700 })

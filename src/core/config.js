@@ -8,6 +8,7 @@ export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || (live ? 'https:
 export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || (live ? 'sb_publishable_hJ7ZEg6EoRsQBBRESn-Z7Q_f0R3CSbG' : '');
 // A TMDB key built into the app (set VITE_TMDB_KEY when building), so people never have to bring their own.
 export const DEFAULT_TMDB = import.meta.env.VITE_TMDB_KEY || '';
+export const DEFAULT_OMDB = import.meta.env.VITE_OMDB_KEY || '';   // optional built-in OMDb key for IMDb / Rotten Tomatoes scores
 export const LANGS = [['','Any language'],['en','English'],['hi','Hindi'],['ta','Tamil'],['te','Telugu'],['ml','Malayalam'],['kn','Kannada'],['bn','Bengali'],['mr','Marathi'],['pa','Punjabi'],['ko','Korean'],['ja','Japanese'],['zh','Chinese'],['es','Spanish'],['fr','French'],['de','German'],['it','Italian'],['pt','Portuguese'],['tr','Turkish'],['th','Thai'],['ru','Russian'],['ar','Arabic']];
 
 export const REGIONS = ['IN','US','GB','CA','AU','DE','FR','ES','IT','JP','KR','BR','MX','AE','SG'];

@@ -1,5 +1,5 @@
 // Supabase Edge Function "ai": lets signed-in users of the app use YOUR Gemini key without ever seeing it.
-// Secrets (Edge Functions -> Secrets): GEMINI_API_KEY (required), AI_DAILY_LIMIT (optional, default 60 calls per person per day).
+// Secret (Edge Functions -> Secrets): GEMINI_API_KEY (required). Signed-in users only; there is no usage limit.
 // Deploy: supabase functions deploy ai    (or paste this file in Dashboard -> Edge Functions -> Deploy a new function, name it "ai")
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -29,11 +29,6 @@ Deno.serve(async req => {
   const system = String(b.system || '').slice(0, 24000);
   if (!messages.length || JSON.stringify(messages).length > 40000) return reply(400, { error: 'That request is too large.' });
 
-  const limit = Number(Deno.env.get('AI_DAILY_LIMIT') || 60);
-  const { data: used, error: he } = await admin.rpc('wn_ai_hit', { p_user: u.user.id });
-  if (he) return reply(500, { error: 'The AI usage counter is not set up (run supabase/ai.sql).' });
-  if (used > limit) return reply(429, { code: 'limit', error: `You have used today's ${limit} free AI requests. They come back tomorrow, or add your own Gemini key in Settings for unlimited use.` });
-
   const contents = messages.map((m: any) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 20000) }] }));
   const gen = { maxOutputTokens: Math.min(Math.max(Number(b.max) || 1024, 64), 3000), temperature: 0.8, ...(b.json ? { responseMimeType: 'application/json' } : {}) };
   let busy = false;
@@ -47,7 +42,7 @@ Deno.serve(async req => {
       if (r.ok) {
         const j = await r.json();
         const text = (j.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('').trim();
-        if (text) return reply(200, { text, used, limit });
+        if (text) return reply(200, { text });
         if (j.promptFeedback?.blockReason) return reply(422, { error: 'The AI declined that request.' });
         break;
       }

@@ -1,6 +1,6 @@
 import { KIDS_PROMPT } from './safety.js';
 import { noteBrief } from './taste.js';
-import { viaServer } from './aiaccess.js';
+import { aiOn, viaServer } from './aiaccess.js';
 import { L, api, norm } from './api.js';
 import { topGenres } from './rec.js';
 import { GN, ITEMS, S } from './state.js';
@@ -100,7 +100,7 @@ export async function resolveRaw(p) {
 const TASTE = {};
 /** A batch of titles the AI picks from your history. Used by the Home feed, so it never waits on it: it fills in once ready. */
 export function aiTaste(type) {
-  if (!(S.cfg.geminiKey || '').trim()) return null;
+  if (!aiOn()) return null;
   const sig = Object.keys(S.lib).length + ':' + type;
   if (TASTE[type]?.sig === sig) return TASTE[type];
   const o = TASTE[type] = { sig, ready: false, items: [] };
