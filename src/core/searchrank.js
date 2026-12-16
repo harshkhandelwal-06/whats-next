@@ -53,6 +53,9 @@ export function score(q, it) {
   return m + pop + votes + fresh + (it.poster ? 0 : -80) + (it.type === S.cfg.type ? 45 : 0) + (it._net && !m ? 20 : 0);
 }
 
+/** Search follows the Movies / TV switch; the results page can widen it to both. */
+export const scope = { all: false };
+export const inScope = list => scope.all ? list : list.filter(x => x.type === S.cfg.type);
 export const rank = (q, items) => items.map(x => [score(q, x), x]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).map(([, x]) => x);
 
 /* A small, cached index of well-known titles so that suggestions can appear instantly while the network catches up. */
@@ -97,5 +100,5 @@ export async function search(q, { page = 1, net = null } = {}) {
   const people = r.results.filter(x => x.media_type === 'person').map(x => toItem(x));
   const have = new Set(live.map(x => x.type + x.id));
   const local = page === 1 ? indexed().filter(x => !have.has(x.type + x.id)) : [];
-  return { items: rank(q, [...live, ...local]), people, total_pages: r.total_pages };
+  return { items: inScope(rank(q, [...live, ...local])), people, total_pages: r.total_pages };
 }

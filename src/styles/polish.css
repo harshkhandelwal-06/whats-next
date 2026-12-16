@@ -108,3 +108,4 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 #theater:fullscreen .th-stage{width:100vw;height:100vh;border-radius:0;aspect-ratio:auto}
 @media(max-width:760px){#theater .th-b{width:36px;height:36px}#theater .th-t{min-width:30px}}
 @media (prefers-reduced-motion:reduce){#theater .th-spin i{animation-duration:2s}}
+.sscope{display:flex;gap:8px;margin:-4px 0 16px;flex-wrap:wrap}

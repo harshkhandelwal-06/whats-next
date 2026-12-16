@@ -1,6 +1,6 @@
 // The search box predicts as you type: a dropdown of the best-known matches, popular first.
 import { IMG } from '../core/config.js';
-import { loadIndex, rank, search, indexed, fold } from '../core/searchrank.js';
+import { loadIndex, rank, search, indexed, fold, inScope } from '../core/searchrank.js';
 import { ITEMS } from '../core/state.js';
 import { $, esc, key } from '../core/utils.js';
 import { openQuick } from './quickview.js';
@@ -30,7 +30,7 @@ export function wireSuggest(input, { isNL, onAll }) {
     clearTimeout(timer); const q = input.value.trim(), my = ++tok;
     if (q.length < 1 || isNL(q)) return hide();
     mount();
-    const quick = rank(q, indexed()); if (quick.length) paint(q, quick);       // instant, from the local list of well-known titles
+    const quick = inScope(rank(q, indexed())); if (quick.length) paint(q, quick);       // instant, from the local list of well-known titles
     timer = setTimeout(async () => {
       try { const r = await search(q); if (my !== tok || input.value.trim() !== q) return; paint(q, r.items, r.people); } catch { if (my === tok && !quick.length) hide(); }
     }, 170);
