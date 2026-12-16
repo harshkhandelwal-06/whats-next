@@ -1,4 +1,5 @@
 import { api } from './core/api.js';
+import { DEFAULT_TMDB } from './core/config.js';
 import { toggle } from './core/library.js';
 import { ACTIVE, GENRES, GN, S } from './core/state.js';
 import { $, $$, key } from './core/utils.js';
@@ -33,7 +34,7 @@ export async function route(soft) {
   const parts = location.hash.slice(2).split('/').map(decodeURIComponent);
   let [a, b, c] = parts; setSeg();
   const m = $('#view');
-  if (!S.cfg.key) { setNav(''); drawTabs(''); return pageSetup(m); }
+  if (!S.cfg.key && !DEFAULT_TMDB) { setNav(''); drawTabs(''); return pageSetup(m); }
   if (!a) a = 'foryou';
   setNav(NAVOF[a] || ''); drawTabs(a);
   if (!soft) {

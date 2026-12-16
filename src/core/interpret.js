@@ -1,5 +1,6 @@
 // Reads a mood note the way a person would, so every word counts ("no vampires", "only English", "under two hours").
 // It needs the optional Gemini key. Without one, the built-in reader in taste.js still handles the common cases.
+import { aiOn } from './aiaccess.js';
 import { ai, jparse } from './ai.js';
 import { TOPIC_IDS, VIBE_IDS, note } from './taste.js';
 import { S } from './state.js';
@@ -13,7 +14,7 @@ Language codes follow TMDB (en, hi, ta, te, ml, kn, bn, mr, pa, ko, ja, zh, es, 
 /** Ask the AI what a note means and keep the answer with the profile. Returns true when something was learned. */
 export async function interpret(text, type) {
   const t = String(text || '').trim().toLowerCase(), ty = type === 'tv' ? 'tv' : 'movie';
-  if (!t || !(S.cfg.geminiKey || '').trim()) return false;
+  if (!t || !aiOn()) return false;
   try {
     const raw = await ai(SYS, [{ role: 'user', content: `Note for ${ty === 'tv' ? 'TV shows' : 'movies'}: ${text}` }], { tier: 'fast', max: 600, json: true, limit: 9000 });
     const r = jparse(raw); if (!r || typeof r !== 'object') return false;

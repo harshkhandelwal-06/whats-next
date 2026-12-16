@@ -1,4 +1,5 @@
 import { ai, dedupePicks, jparse, resolvePick, seenList, tasteBrief } from '../core/ai.js';
+import { aiOn } from '../core/aiaccess.js';
 import { api, norm } from '../core/api.js';
 import { put, toast } from '../core/library.js';
 import { GN, ITEMS, S } from '../core/state.js';
@@ -41,10 +42,10 @@ export async function askTurn(text, { more = false } = {}) {
   text = (text || '').trim(); if (!text) return;
   const lastAsk = [...CHAT].reverse().find(c => c.role === 'user' && !c.more)?.text || '';
   CHAT.push({ role: 'user', text, more }); paintChat(true);
-  try { const r = S.cfg.geminiKey ? await askAI() : await askLocal(more && lastAsk ? lastAsk : text); CHAT.push({ role: 'bot', ...r }); }
+  try { const r = aiOn() ? await askAI() : await askLocal(more && lastAsk ? lastAsk : text); CHAT.push({ role: 'bot', ...r }); }
   catch (e) {
     // Gemini overloaded or slow: answer from TMDB's own matching instead of leaving an error on screen
-    if (e.busy || /Could not reach Gemini/.test(e.message || '')) { try { const r = await askLocal(more && lastAsk ? lastAsk : text); CHAT.push({ role: 'bot', ...r, text: (e.busy ? 'Gemini is busy right now, so this comes from the movie database instead. ' : '') + r.text.replace(/ Add a free Gemini key in Settings.*$/, '') }); paintChat(); return; } catch {} }
+    if (e.busy || /Could not reach Gemini/.test(e.message || '')) { try { const r = await askLocal(more && lastAsk ? lastAsk : text); CHAT.push({ role: 'bot', ...r, text: (e.note !== undefined ? e.note : e.busy ? 'Gemini is busy right now, so this comes from the movie database instead. ' : '') + r.text.replace(/ Add a free Gemini key in Settings.*$/, '') }); paintChat(); return; } catch {} }
     CHAT.push({ role: 'bot', text: e.message || 'Something went wrong. Try again.', picks: [] });
   }
   paintChat();

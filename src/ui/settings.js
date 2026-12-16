@@ -1,4 +1,5 @@
 import { api, cache } from '../core/api.js';
+import { DEFAULT_TMDB } from '../core/config.js';
 import { IMG, LANGS, REGIONS } from '../core/config.js';
 import { toast, toggle } from '../core/library.js';
 import { S, save } from '../core/state.js';
@@ -27,7 +28,7 @@ export async function openSettings() {
    <section class="sp on" data-p="gen"><h2>General</h2>
      <div class="srow"><div><b>Region</b><span>Used for streaming info and what's in cinemas</span></div><select id="sReg">${REGIONS.map(r => `<option ${r === S.cfg.region ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
      <div class="sgrp"><b>Languages I enjoy</b><span>Used for picks, swipe and the radar</span><div class="chips" style="flex-wrap:wrap" id="sLang">${LANGS.slice(1).map(([c, n]) => `<button class="chip ${S.cfg.langs.includes(c) ? 'on' : ''}" data-lg="${c}">${n}</button>`).join('')}</div></div>
-     <div class="sgrp"><b>TMDB key</b><span>Where posters, cast and ratings come from</span><input id="sKey" value="${esc(S.cfg.key)}" autocomplete="off"></div>
+     <div class="sgrp"><b>TMDB key${DEFAULT_TMDB ? ' <em>optional</em>' : ''}</b><span>Where posters, cast and ratings come from.${DEFAULT_TMDB ? ' The app already has one built in; add your own only if you want to.' : ''}</span><input id="sKey" value="${esc(S.cfg.key)}" autocomplete="off"></div>
    </section>
    <section class="sp" data-p="look"><h2>Appearance</h2>
      <div class="sgrp"><b>Theme</b>${sw('sTheme', [['system', 'Auto', 'Match my device'], ['dark', 'Dark', 'Easy at night'], ['light', 'Light', 'Bright and clean']], themePref())}</div>
@@ -35,7 +36,7 @@ export async function openSettings() {
    </section>
    <section class="sp" data-p="str"><h2>Streaming</h2><p class="sub">Pick the services you pay for and we'll show where things are playing.</p><div class="pl" id="sProv"><div class="spin"></div></div></section>
    <section class="sp" data-p="ai"><h2>AI and scores</h2>
-     <div class="sgrp"><b>Gemini AI <em>optional</em></b><span>Powers plain-language search, the assistant, review summaries and your taste profile. Free key at aistudio.google.com/apikey, sent only to Google.</span><input id="sAi" type="password" placeholder="Gemini API key (AIza…)" value="${esc(S.cfg.geminiKey)}" autocomplete="off"></div>
+     <div class="sgrp"><b>Gemini AI <em>optional</em></b><span>The AI is included with your account, with a daily limit. Add your own free key (aistudio.google.com/apikey, sent only to Google) for unlimited use and the AI review summaries.</span><input id="sAi" type="password" placeholder="Gemini API key (AIza…)" value="${esc(S.cfg.geminiKey)}" autocomplete="off"></div>
      <div class="sgrp"><b>Critic scores <em>optional</em></b><span>A free key from omdbapi.com adds IMDb, Rotten Tomatoes and Metacritic.</span><input id="sOmdb" placeholder="OMDb API key" value="${esc(S.cfg.omdbKey)}" autocomplete="off"></div>
    </section>
    <section class="sp" data-p="acc"><h2>Account and sync</h2>

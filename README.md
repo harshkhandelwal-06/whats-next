@@ -35,6 +35,15 @@ Free-plan limits are far above a handful of users. A project that nobody opens f
 
 **Fingerprint or face unlock (optional).** Settings → Account → *Turn on*. After signing out, one touch brings you back in, and any profile can be locked with it too. It is a convenience lock on that device; your password remains the real key, and it only appears on devices that support it.
 
+## Shared keys: nobody has to bring their own (optional, for the app owner)
+You can let every signed-in user use **your** TMDB and Gemini keys, while each person's library, profiles and mood notes stay private to their own account.
+1. **TMDB (movie data).** GitHub repo → Settings → Secrets and variables → Actions → **Variables** → New variable `VITE_TMDB_KEY` = your TMDB key (the long "API Read Access Token" or the short API key). Re-run the Deploy workflow. The key screen no longer appears. (The key is visible to anyone who inspects the site; it is free and read-only, and you can replace it any time.)
+2. **Gemini (the AI), kept secret on the server.**
+   - Supabase → **SQL Editor** → paste `supabase/ai.sql` → Run (creates the per-person daily counter).
+   - Supabase → **Edge Functions** → *Deploy a new function* → name it exactly `ai` → paste `supabase/functions/ai/index.ts` → Deploy (leave "Verify JWT" on).
+   - Supabase → **Edge Functions → Secrets**: add `GEMINI_API_KEY` = your key (aistudio.google.com/apikey). Optional: `AI_DAILY_LIMIT` (default 60 requests per person per day).
+   People who add their own Gemini key in Settings skip the limit.
+
 ## Profiles and privacy
 - Each profile has its own library, ratings and accent colour. API keys are shared on the device.
 - Kids profiles only get family-friendly titles, and the AI is told the viewer is a child.

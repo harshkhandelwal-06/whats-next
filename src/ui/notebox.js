@@ -1,5 +1,6 @@
 // "Your mood, in your words": a note that lives with the profile (one for movies, one for TV) and keeps shaping
 // Home, Moods and the AI until it is changed or cleared. It lives behind a button in the top bar.
+import { aiOn } from '../core/aiaccess.js';
 import { ACTIVE, S, save } from '../core/state.js';
 import { toast } from '../core/library.js';
 import { note, setNote, summary } from '../core/taste.js';
@@ -42,7 +43,7 @@ function apply(v) {
   refreshMoodBtn(); toast(v ? 'Mood saved. Refreshing your picks…' : 'Mood cleared. Back to normal picks.', 2200);
   const type = tab; close(); route();
   // With a Gemini key, the AI also reads the note, so words the built-in reader has never seen still count.
-  if (v && (S.cfg.geminiKey || '').trim()) interpret(v, type).then(ok => { if (!ok) return; save(); refreshMoodBtn(); toast('Understood your mood. Picks updated.', 2200); route(); });
+  if (v && aiOn()) interpret(v, type).then(ok => { if (!ok) return; save(); refreshMoodBtn(); toast('Understood your mood. Picks updated.', 2200); route(); });
 }
 
 function open() {

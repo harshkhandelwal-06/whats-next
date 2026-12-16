@@ -1,4 +1,5 @@
 import { ai, dedupePicks, jparse, resolvePick, seenList } from '../core/ai.js';
+import { aiOn } from '../core/aiaccess.js';
 import { api } from '../core/api.js';
 import { IMG } from '../core/config.js';
 import { GN, S, save } from '../core/state.js';
@@ -105,5 +106,5 @@ export async function pageDNA(m, tok) {
   await ensureMeta(ents, (d, n) => { const p = $('#dp'); if (p) p.style.width = (n ? Math.max(4, d / n * 100) : 100) + '%'; });
   if (tok !== RT) return;
   const D = computeDNA(ents); m.innerHTML = renderDNA(D); countUp(m);
-  if (S.cfg.geminiKey) dnaAI(D, ents, tok);
+  if (aiOn()) dnaAI(D, ents, tok);
 }

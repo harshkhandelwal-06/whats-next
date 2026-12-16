@@ -1,4 +1,5 @@
 // The assistant lives in a bubble at the bottom corner of every page.
+import { aiOn } from '../core/aiaccess.js';
 import { ASK, ASK_IDEAS, CHAT, askTurn, paintChat } from './ask.js';
 import { S } from '../core/state.js';
 import { $, esc } from '../core/utils.js';
@@ -27,7 +28,7 @@ function build() {
 
 export function openAssistant(pre) {
   const p = build(), f = fab(); if (!f) return;
-  $('#aiMode', p).innerHTML = S.cfg.geminiKey ? '<i class="dot on"></i>AI on, spoiler-free' : '<i class="dot"></i>Basic mode. Add a Gemini key in Settings.';
+  $('#aiMode', p).innerHTML = aiOn() ? '<i class="dot on"></i>AI on, spoiler-free' : '<i class="dot"></i>Basic mode. Add a Gemini key in Settings.';
   p.hidden = false; f.classList.add('on'); f.innerHTML = X; f.setAttribute('aria-expanded', 'true'); f.setAttribute('aria-label', 'Close assistant');
   $('#aiIdeas', p).hidden = CHAT.length > 0; paintChat();
   requestAnimationFrame(() => p.classList.add('open'));

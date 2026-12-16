@@ -1,4 +1,4 @@
-import { BASE } from './config.js';
+import { BASE, DEFAULT_TMDB } from './config.js';
 import { ITEMS, S } from './state.js';
 import { key } from './utils.js';
 import { isSafeFor } from './safety.js';
@@ -67,7 +67,7 @@ export async function api(path, params = {}) {
 }
 
 async function rawApi(path, params = {}) {
-  const k = S.cfg.key.trim(), headers = {};
+  const k = (S.cfg.key || DEFAULT_TMDB).trim(), headers = {};
   const u = new URL(BASE + path);
   if (k.length > 40) headers.Authorization = 'Bearer ' + k; else u.searchParams.set('api_key', k);
   for (const [a, b] of Object.entries(params)) if (b !== '' && b != null) u.searchParams.set(a, b);

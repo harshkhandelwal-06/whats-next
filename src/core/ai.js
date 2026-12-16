@@ -1,5 +1,6 @@
 import { KIDS_PROMPT } from './safety.js';
 import { noteBrief } from './taste.js';
+import { viaServer } from './aiaccess.js';
 import { L, api, norm } from './api.js';
 import { topGenres } from './rec.js';
 import { GN, ITEMS, S } from './state.js';
@@ -32,7 +33,7 @@ const thinkOff = m => /pro/.test(m) ? null : ver(m) >= 3 ? { thinkingLevel: 'min
  */
 export async function ai(system, messages, { tier = 'smart', max = 2048, json = false, limit = 14000 } = {}) {
   const key = (S.cfg.geminiKey || '').trim();
-  if (!key) throw new Error('Add your free Gemini API key in Settings to use the AI features.');
+  if (!key) return viaServer({ system: system + (S.cfg.kids ? ' ' + KIDS_PROMPT : ''), messages, tier, max, json }, limit);   // no key of their own: use the shared one on the server
   const found = await discover(key);
   const order = tier === 'fast' ? ['fast', 'smart'] : ['smart', 'fast'];
   const chain = [...new Set([(S.cfg.geminiModel || '').trim(), ...order.flatMap(t => [...(found?.[t] || []).slice(0, 2), ...MODELS[t]])].filter(Boolean))].slice(0, 5);

@@ -1,4 +1,5 @@
 import { ai } from '../core/ai.js';
+import { aiOn } from '../core/aiaccess.js';
 import { api, norm, purge } from '../core/api.js';
 import { IMG, LANGS, RATES } from '../core/config.js';
 import { S, save } from '../core/state.js';
@@ -82,7 +83,7 @@ export async function pageTitle(m, tok, type, id, embed = false) {
   const hist = [], out = $('#qaOut');
   const askQ = async q => {
     q = q.trim(); if (!q) return;
-    if (!S.cfg.geminiKey) { out.innerHTML = `<div class="msg b">Add your free Gemini API key in <a href="#" data-settings style="color:var(--ac)">Settings</a> to ask questions about this ${word}.</div>`; return; }
+    if (!aiOn()) { out.innerHTML = `<div class="msg b">Add your free Gemini API key in <a href="#" data-settings style="color:var(--ac)">Settings</a> to ask questions about this ${word}.</div>`; return; }
     out.insertAdjacentHTML('afterbegin', `<div class="qa1"><div class="msg u">${esc(q)}</div><div class="msg b" data-ans><span class="typing"><i></i><i></i><i></i></span></div></div>`);
     const slot = $('[data-ans]', out);
     const sys = `You answer questions about "${it.title}" (${it.year}, ${word}) for someone who has NOT seen it. ABSOLUTE RULE: no spoilers. Never reveal plot twists, endings, deaths, betrayals, hidden identities or events beyond the opening setup. If asked for those, say you won't spoil it and instead describe tone, atmosphere and what to expect. Useful topics: content warnings, pacing, tone, themes, who it suits, whether earlier entries are needed. Be concise: at most 3 sentences, plain language. If unsure of a fact, say so.
