@@ -46,10 +46,10 @@ describe('navigation and layout', () => {
     for (const [h, r] of [['#/mood', 'mood'], ['#/swipe', 'swipe'], ['#/night', 'night']]) { location.hash = h; await sleep(350); expect(q('#nav a.on').dataset.r).toBe(r); }
   });
 
-  it('has at least 30 moods and two can be combined', async () => {
+  it('has at least 30 moods and several can be combined', async () => {
     await go('#/mood', '.mood', 30);
     qa('.mood')[0].click(); qa('.mood')[1].click(); qa('.mood')[2].click();
-    expect(qa('.mood.on').length).toBe(2);
+    expect(qa('.mood.on').length).toBe(3);
   });
 });
 

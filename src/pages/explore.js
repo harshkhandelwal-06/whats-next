@@ -51,6 +51,24 @@ export const MOOD_PILLS = [
 
 export const gemFetcher = t => L(`/discover/${t}`, { sort_by: 'vote_average.desc', 'vote_count.gte': 150, 'vote_count.lte': 3500, 'vote_average.gte': 7.1, with_genres: topGenres(t, 3).join('|'), with_original_language: prefLang() }, t);
 
+/* Filters that can be applied to the real Trending / Popular / Top rated / Now playing lists, so each chip keeps its own results. */
+const needsDiscover = f => !!(f.myOnly || f.under || f.sort || f.cert || f.pop);
+const passes = (it, f, t) => {
+  const mq = moodQ(f, t), gs = f.genres.length ? f.genres : String(mq.g || '').split('|').filter(Boolean).map(Number);
+  if (gs.length && !it.genres.some(g => gs.includes(+g))) return false;
+  if (f.lang && it.lang !== f.lang) return false;
+  const min = +f.min || +mq.min || 0; if (min && it.rating < min) return false;
+  const y = +it.year || 0;
+  if (f.era) { const [a, b] = f.era.split('-').map(Number); if (y < a || y > b) return false; }
+  if (f.yFrom && y < +f.yFrom) return false; if (f.yTo && y > +f.yTo) return false;
+  return true;
+};
+const listFilter = (fetch, f, t, alt) => { let useAlt = false; return async page => {
+  if (useAlt) return alt(page);
+  const r = await fetch(page), results = (r.results || []).filter(it => passes(it, f, t));
+  if (!results.length && page === 1 && alt) { useAlt = true; return alt(page); }   // nothing in the top of this list fits: let TMDB search with the filters instead
+  return { ...r, results };
+}; };
 const moodQ = (f, t) => { const m = MOOD_PILLS.find(x => x[0] === f.mood); return m ? { g: m[2][t], min: m[3] } : { g: '', min: '' }; };
 function discoverParams(l, f, t) {
   const dk = t === 'movie' ? 'primary_release_date' : 'first_air_date', today = new Date();
@@ -139,6 +157,7 @@ export function pageExplore(m, tok, arg) {
     let fetcher;
     if (cur.soon) fetcher = L(`/discover/${t}`, discoverParams(cur, f, t), t);
     else if (cur.gems && !filtered(f) && !unrel()) fetcher = gemFetcher(t);
+    else if (cur.p && !cur.gems && filtered(f) && !needsDiscover(f)) fetcher = listFilter(L(cur.p(t), { region: S.cfg.region, unreleased: unrel() }, t), f, t, L(`/discover/${t}`, discoverParams(cur, f, t), t));
     else if (filtered(f) || cur.gems) fetcher = L(`/discover/${t}`, discoverParams(cur, f, t), t);
     else fetcher = L(cur.p(t), { region: S.cfg.region, unreleased: unrel() }, t);
     mountGrid(body, fetcher, { start });

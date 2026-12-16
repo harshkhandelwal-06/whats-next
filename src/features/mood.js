@@ -131,7 +131,7 @@ export function pageMood(m, tok, pre) {
   const addCell = g => `<button class="mood add${MOOD.open === 'new:' + g ? ' on' : ''}" data-new="${g}" aria-expanded="${MOOD.open === 'new:' + g}"><b>＋ Your own</b><span>Make a ${g.toLowerCase()} mood</span></button>${MOOD.open === 'new:' + g ? `<div class="mgen"><p><b>New ${g.toLowerCase()} mood</b>: name it, then pick its genres.</p><div class="noterow"><input id="nmName" maxlength="28" placeholder="Name, e.g. Sunday slow"><button class="primary" id="nmSave" data-grp="${g}">Add mood</button></div><div class="gchips">${chips(MOOD.draft || [], 'data-nm')}</div></div>` : ''}`;
   const draw = () => { $('#moodWrap', m).innerHTML = groups.map(g => `<section class="mgroup"><h3>${g}</h3><div class="moods">${allMoods().filter(x => x.g === g).map(cell).join('')}${addCell(g)}</div></section>`).join(''); pick(); };
   const pick = () => { const b = $('#pickbar', m); if (!b) return; const names = MOOD.sel.map(id => allMoods().find(x => x.id === id)?.n).filter(Boolean); b.classList.toggle('on', names.length > 0); $('#pbTxt', m).textContent = names.join(' + '); };
-  m.innerHTML = `<div class="page-title"><h1>What are you in the mood for?</h1><p class="mut">Pick up to two. You get a top pick, plus a whole hand of more. Tap the + on a mood to choose its genres.</p></div>
+  m.innerHTML = `<div class="page-title"><h1>What are you in the mood for?</h1><p class="mut">Pick as many as you like, up to six. You get a top pick, plus a whole hand of more. Tap the + on a mood to choose its genres.</p></div>
     <div class="mood-top"><div class="mopts">
       <label>Looking for ${seg('kind', [['movie', 'Movie'], ['tv', 'Show'], ['either', 'Either']])}</label>
       <label>${kind === 'tv' ? 'Episode length' : 'Time'} ${seg('time', kind === 'tv' ? [['any', 'Any'], ['short', 'Under 35 min'], ['mid', 'About 45 min'], ['long', 'Hour-long']] : [['any', 'Any'], ['short', 'Under 95 min'], ['mid', 'About 2 hours'], ['long', 'Long']])}</label>
@@ -148,7 +148,7 @@ export function pageMood(m, tok, pre) {
   $('#moodWrap', m).addEventListener('click', e => {
     const t = e.target, q = sel => t.closest(sel);
     let b;
-    if ((b = q('[data-mood]'))) { const id = b.dataset.mood; MOOD.sel = MOOD.sel.includes(id) ? MOOD.sel.filter(x => x !== id) : [...MOOD.sel, id].slice(-2); $$('[data-mood]', m).forEach(x => x.classList.toggle('on', MOOD.sel.includes(x.dataset.mood))); pick(); }
+    if ((b = q('[data-mood]'))) { const id = b.dataset.mood; MOOD.sel = MOOD.sel.includes(id) ? MOOD.sel.filter(x => x !== id) : [...MOOD.sel, id].slice(-6); $$('[data-mood]', m).forEach(x => x.classList.toggle('on', MOOD.sel.includes(x.dataset.mood))); pick(); }
     else if ((b = q('[data-x]'))) { MOOD.open = MOOD.open === b.dataset.x ? null : b.dataset.x; draw(); }
     else if ((b = q('[data-new]'))) { const k = 'new:' + b.dataset.new; MOOD.open = MOOD.open === k ? null : k; MOOD.draft = []; draw(); $('#nmName', m)?.focus(); }
     else if ((b = q('[data-gx]'))) { const id = MOOD.open, n = b.dataset.gx, cur = MOOD.gx[id] || []; MOOD.gx[id] = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n]; if (!MOOD.gx[id].length) delete MOOD.gx[id]; draw(); }

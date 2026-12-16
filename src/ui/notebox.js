@@ -3,6 +3,7 @@
 import { ACTIVE, S, save } from '../core/state.js';
 import { toast } from '../core/library.js';
 import { note, setNote, summary } from '../core/taste.js';
+import { interpret } from '../core/interpret.js';
 import { $, $$, esc } from '../core/utils.js';
 import { route } from '../router.js';
 
@@ -18,7 +19,8 @@ export function refreshMoodBtn() {
   b.classList.toggle('has', on); b.title = on ? 'Your mood is on. It shapes your picks.' : 'Your mood';
 }
 
-const chips = t => { const s = summary(note(t)); return note(t) ? `${s.skip.length ? `<span class="ns-chip no">Skipping ${s.skip.map(esc).join(', ')}</span>` : ''}${s.lean.length ? `<span class="ns-chip yes">Leaning towards ${s.lean.map(esc).join(', ')}</span>` : ''}` : ''; };
+const chipsOf = sm => [sm.skip.length ? `<span class="ns-chip no">Skipping ${sm.skip.map(esc).join(', ')}</span>` : '', sm.rules.length ? `<span class="ns-chip rule">${sm.rules.map(esc).join(' · ')}</span>` : '', sm.lean.length ? `<span class="ns-chip yes">Leaning towards ${sm.lean.map(esc).join(', ')}</span>` : ''].join('');
+const chips = t => note(t) ? chipsOf(summary(note(t), t)) : '';
 
 function body() {
   const t = tab, has = !!note(t);
@@ -38,7 +40,9 @@ function apply(v) {
   setNote(v, tab); save();
   try { if (ACTIVE.id) localStorage.removeItem(`wn:next:${ACTIVE.id}:${tab}`); } catch {}
   refreshMoodBtn(); toast(v ? 'Mood saved. Refreshing your picks…' : 'Mood cleared. Back to normal picks.', 2200);
-  close(); route();
+  const type = tab; close(); route();
+  // With a Gemini key, the AI also reads the note, so words the built-in reader has never seen still count.
+  if (v && (S.cfg.geminiKey || '').trim()) interpret(v, type).then(ok => { if (!ok) return; save(); refreshMoodBtn(); toast('Understood your mood. Picks updated.', 2200); route(); });
 }
 
 function open() {
@@ -59,7 +63,7 @@ function open() {
   $('#mpTxt', pop).focus();
 }
 // A live preview of what the words will mean, before they are saved.
-const chips2 = v => { const s = summary(v); return [s.skip.length ? `<span class="ns-chip no">Skipping ${s.skip.map(esc).join(', ')}</span>` : '', s.lean.length ? `<span class="ns-chip yes">Leaning towards ${s.lean.map(esc).join(', ')}</span>` : ''].join('') || '<span class="mut">Keep going…</span>'; };
+const chips2 = v => chipsOf(summary(v, tab)) || '<span class="mut">Keep going…</span>';
 
 export function initMoodButton() {
   const b = $('#moodBtn'); if (!b) return;

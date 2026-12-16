@@ -31,7 +31,7 @@ const kwIds = async qs => {
   return out;
 };
 const typeOf = (path, x) => /^\/(movie|tv)\b/.test(path) ? path.split('/')[1] : /^\/(trending|discover)\/(movie|tv)/.test(path) ? path.split('/')[2] : x.media_type === 'tv' ? 'tv' : 'movie';
-const asItem = (x, type) => ({ id: x.id, type, title: x.title || x.name || '', overview: x.overview || '', genres: x.genre_ids || [], lang: x.original_language || '', year: (x.release_date || x.first_air_date || '').slice(0, 4) });
+const asItem = (x, type) => ({ id: x.id, type, title: x.title || x.name || '', overview: x.overview || '', genres: x.genre_ids || [], lang: x.original_language || '', year: (x.release_date || x.first_air_date || '').slice(0, 4), rating: x.vote_average || 0, votes: x.vote_count ?? null });
 /** Drop titles the mood note rules out, fetching TMDB keywords for the ones that could be in doubt. */
 export async function purge(list, path = '') {
   if (!Array.isArray(list) || !list.length) return list;
@@ -52,7 +52,13 @@ export async function api(path, params = {}) {
     const t = disc[1], rule = discoverRules(t);
     if (rule.q.length && !rest.without_keywords) { const ids = await kwIds(rule.q); if (ids.length) rest.without_keywords = ids.join('|'); }
     const dk = t === 'tv' ? 'first_air_date' : 'primary_release_date';
-    if (rule.minYear && !Object.keys(rest).some(k => k.startsWith(dk) || /^(year|first_air_date_year|primary_release_year)$/.test(k))) rest[dk + '.gte'] = rule.minYear + '-01-01';
+    const dated = Object.keys(rest).some(k => k.startsWith(dk) || /^(year|first_air_date_year|primary_release_year)$/.test(k));
+    if (rule.minYear && !dated) rest[dk + '.gte'] = rule.minYear + '-01-01';
+    if (rule.maxYear && !dated) rest[dk + '.lte'] = rule.maxYear + '-12-31';
+    if (rule.lang && !rest.with_original_language) rest.with_original_language = rule.lang;
+    if (rule.minRating && !(+rest['vote_average.gte'] >= rule.minRating)) rest['vote_average.gte'] = rule.minRating;
+    if (rule.maxRt && !rest['with_runtime.lte']) rest['with_runtime.lte'] = rule.maxRt;
+    if (rule.minRt && !rest['with_runtime.gte']) rest['with_runtime.gte'] = rule.minRt;
   }
   const j = await rawApi(path, rest);
   if (!j || !Array.isArray(j.results) || /^\/(search|person|collection|genre|watch|discover\/.*\/keywords)/.test(path) || /\/(keywords|videos|images|credits|reviews)$/.test(path)) return j;
