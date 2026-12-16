@@ -116,12 +116,15 @@ describe('slideshow', () => {
 });
 
 describe('theater mode', () => {
-  it('shows only the trailer on a dark stage, and closes on click', async () => {
+  it('plays the trailer with its own controls; the picture does not close it, the dark area and ✕ do', async () => {
     const { openTheater } = await import('../src/ui/theater.js');
     let got = null; openTheater({ key: 'abc', title: 'Test', start: 12, onClose: t => { got = t; } });
     expect(q('#theater iframe').src).toContain('start=12');
-    expect(qa('#theater button').length).toBe(0);
+    expect(q('#theater .th-spin')).toBeTruthy(); expect(q('#theater [data-pp]')).toBeTruthy(); expect(q('#theater .th-seek')).toBeTruthy();
+    q('#theater .th-hit').click(); await sleep(50); expect(q('#theater')).not.toBeNull();   // clicking the picture only pauses or plays
     q('#theater').click(); await sleep(50);
     expect(q('#theater')).toBeNull(); expect(got).toBe(12);
+    openTheater({ key: 'abc', title: 'Test', onClose: t => { got = 'x'; } }); q('#theater .th-x').click(); await sleep(50);
+    expect(q('#theater')).toBeNull(); expect(got).toBe('x');
   });
 });

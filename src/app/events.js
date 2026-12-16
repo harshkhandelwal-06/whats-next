@@ -3,8 +3,8 @@ import { closeQuick } from '../ui/quickview.js';
 import { wireSuggest, hide as hideSuggest } from '../ui/suggest.js';
 import { setType } from '../core/type.js';
 import { RATES } from '../core/config.js';
-import { lists, rateToast, refreshView, toast, toggle } from '../core/library.js';
-import { DEF, S, save } from '../core/state.js';
+import { lists, put, rateToast, refreshView, toast, toggle } from '../core/library.js';
+import { DEF, ITEMS, S, save } from '../core/state.js';
 import { $, key } from '../core/utils.js';
 import { openAssistant } from '../features/aibubble.js';
 import { DECK, swipe, undoSwipe } from '../pages/swipe.js';
@@ -20,7 +20,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   let n;
   if ((n = t.closest('[data-act]'))) { e.preventDefault(); e.stopPropagation(); if (n.dataset.act === 'watchlist' && lists().length > 1) { openListPicker(n.dataset.k, n); return; } const rc = n.getBoundingClientRect(), ghost = { getBoundingClientRect: () => rc }; toggle(n.dataset.k, n.dataset.act); const ns = S.lib[n.dataset.k]?.status; if (ns === 'watched') { burst(ghost, ['✓', '✨', '🎬'], 12); rateToast(n.dataset.k); } else if (ns === 'watchlist') burst(ghost, ['💜', '＋', '✨'], 12); return; }
-  if ((n = t.closest('[data-rate]'))) { const k = n.dataset.k, v = +n.dataset.rate, rc = n.getBoundingClientRect(), ghost = { getBoundingClientRect: () => rc }; if (S.lib[k]) { S.lib[k].my = v; S.lib[k].ts = Date.now(); save(); $('.toast')?.remove(); refreshView(k); burst(ghost, RATE_POP[v] || ['✨'], 16); } return; }
+  if ((n = t.closest('[data-rate]'))) { const k = n.dataset.k, v = +n.dataset.rate, rc = n.getBoundingClientRect(), ghost = { getBoundingClientRect: () => rc }; if (S.lib[k] || ITEMS.get(k)) { if (S.lib[k]?.status !== 'watched') put(k, 'watched'); S.lib[k].my = v; S.lib[k].ts = Date.now(); save(); $('.toast')?.remove(); refreshView(k); burst(ghost, RATE_POP[v] || ['✨'], 16); } return; }
   if (t.closest('[data-settings]')) { e.preventDefault(); return openSettings(); }
   if ((n = t.closest('[data-person]'))) { location.hash = '#/p/' + n.dataset.person; return; }
   if ((n = t.closest('[data-genre]'))) { S.cfg.f = Object.assign({}, DEF.cfg.f, { genres: [+n.dataset.genre] }); save(); location.hash = '#/discover'; return; }
