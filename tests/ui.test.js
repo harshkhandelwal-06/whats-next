@@ -118,7 +118,7 @@ describe('library, swipe extras, stremio', () => {
     expect(qa('#nav a').some(a => /Ask/.test(a.textContent))).toBe(false);
     q('#aiFab').click(); await sleep(250); expect(q('#aiPanel').hidden).toBe(false); expect(qa('#aiIdeas .chip').length).toBeGreaterThan(2);
     q('#askI').value = 'rainy night thriller'; q('#askF').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await sleep(900);
-    expect(qa('#aiPanel .msg.u').length).toBe(1); expect(qa('#aiPanel .msg.b .card').length).toBeGreaterThan(0);
+    expect(qa('#aiPanel .msg.u').length).toBe(1); expect(qa('#aiPanel .msg.b .prow').length).toBeGreaterThan(0);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(350); expect(q('#aiPanel').hidden).toBe(true);
   });
 

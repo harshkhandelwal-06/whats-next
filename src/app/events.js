@@ -26,7 +26,7 @@ document.addEventListener('click', e => {
   if ((n = t.closest('[data-genre]'))) { S.cfg.f = Object.assign({}, DEF.cfg.f, { genres: [+n.dataset.genre] }); save(); location.hash = '#/discover'; return; }
   if (t.closest('[data-trailer]') && CUR?.trailer) { modal(`<div class="box vid"><iframe src="https://www.youtube-nocookie.com/embed/${CUR.trailer.key}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${CUR.trailer.key}">Video not playing? Open on YouTube ↗</a></div>`); return; }
   if ((n = t.closest('[data-sw]'))) { swipe(n.dataset.sw); return; }
-  if ((n = t.closest('[data-open]'))) { const [ty, id] = n.dataset.open.split(':'); if (!id) return; if (n.classList.contains('card')) openQuick(ty, id); else location.hash = `#/t/${ty}/${id}`; }
+  if ((n = t.closest('[data-open]'))) { const [ty, id] = n.dataset.open.split(':'); if (!id) return; if (n.classList.contains('card') || n.classList.contains('prow')) openQuick(ty, id); else location.hash = `#/t/${ty}/${id}`; }
 });
 
 $('#typeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; setType(b.dataset.t); closeQuick(true); document.querySelector('.mr')?.remove(); document.documentElement.classList.remove('mr-open'); const h = location.hash; if (/^#\/(t|p|c)\//.test(h)) location.hash = '#/'; else route(); };

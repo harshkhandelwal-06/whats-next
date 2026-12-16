@@ -9,7 +9,7 @@ describe('when Gemini is overloaded', () => {
     await sleep(4500);
     const last = [...document.querySelectorAll('.chat .msg.b')].pop();
     expect(last.textContent).toMatch(/busy right now/); expect(last.textContent).not.toMatch(/Gemini error 503/);
-    expect(last.querySelectorAll('.card').length).toBeGreaterThan(0);
+    expect(last.querySelectorAll('.prow').length).toBeGreaterThan(0);
     state.geminiBusy = false;
   }, 20000);
 });

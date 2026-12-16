@@ -52,7 +52,7 @@ describe('core flows (legacy single-profile seed)', () => {
   it('Ask: Gemini picks, explanations, conversational "already seen"', async () => {
     location.hash = '#/ask'; await sleep(300);
     document.querySelector('#askI').value = 'Find a movie like Interstellar but with more action'; document.querySelector('#askF').dispatchEvent(new Event('submit', { cancelable: true })); await sleep(700);
-    expect(document.querySelectorAll('.chat .picks .card').length).toBe(2); expect(document.querySelector('.chat .why').textContent).toContain('action');
+    expect(document.querySelectorAll('.chat .picks .prow').length).toBe(2); expect(document.querySelector('.chat .pw').textContent).toContain('action');
     document.querySelector('#askI').value = "I've already seen that one"; document.querySelector('#askF').dispatchEvent(new Event('submit', { cancelable: true })); await sleep(900);
     expect(Object.values(lib()).some(e => e.title === 'Gravity' && e.status === 'watched')).toBe(true);
   }, 10000);

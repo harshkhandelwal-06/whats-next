@@ -109,3 +109,32 @@ input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{b
 @media(max-width:760px){#theater .th-b{width:36px;height:36px}#theater .th-t{min-width:30px}}
 @media (prefers-reduced-motion:reduce){#theater .th-spin i{animation-duration:2s}}
 .sscope{display:flex;gap:8px;margin:-4px 0 16px;flex-wrap:wrap}
+
+/* Assistant results: a readable list instead of a cramped carousel */
+.picks{display:flex!important;flex-direction:column;gap:10px;overflow:visible!important;margin:12px 0 0!important;padding:0!important}
+#aiPanel .picks .card{display:none}
+.pcount{font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:.02em;color:var(--mut);padding:0 2px}
+.prow{display:flex;gap:12px;padding:10px;border-radius:16px;background:var(--bg2);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .22s var(--ease,ease),box-shadow .22s,background .22s;animation:rise .45s var(--ease,ease) both;animation-delay:calc(var(--i,0)*45ms)}
+.prow:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(var(--acr),.55),0 10px 28px -14px rgba(var(--acr),.6)}
+.prow .pp{flex:none;width:68px;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--bg3);display:grid;place-items:center;font-size:10px;color:var(--mut);text-align:center;padding:4px}
+.prow .pp img{width:100%;height:100%;object-fit:cover;display:block}
+.prow .pb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.prow .pt b{font:600 15.5px/1.25 Outfit,Inter,sans-serif;color:var(--tx);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pm{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--mut)}
+.prow .pr{color:#f5c451;font-weight:600}
+.prow .pw{margin:0;font-size:13px;line-height:1.45;color:var(--tx2,var(--mut));display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prow .pa{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.prow .pa button{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:var(--bg3);color:var(--tx);border:1px solid var(--line);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.prow .pa button:hover{border-color:rgb(var(--acr));transform:scale(1.08)}
+.prow .pa button.on{background:rgb(var(--acr));border-color:rgb(var(--acr));color:#fff}
+.pmore{margin:12px auto 2px;display:block;padding:11px 24px;border-radius:999px;font:600 14px/1 Inter,system-ui,sans-serif;background:transparent;color:var(--tx);border:1px solid rgba(var(--acr),.55);cursor:pointer;transition:background .2s,transform .2s}
+.pmore:hover{background:rgba(var(--acr),.16);transform:translateY(-1px)}
+.pmore:disabled{opacity:.5;cursor:progress}
+#aiPanel .msg.b:has(.picks){max-width:100%}
+@media(min-width:900px){#chat .picks{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.chat .pcount{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.prow{animation:none}}
+
+/* The search box: one focus ring (on the bar), not a second one around the text field */
+.cmdbar input#q,.cmdbar input#q:focus,.cmdbar input#q:focus-visible{border:0!important;box-shadow:none!important;outline:0!important;background:none!important;border-radius:0}
+.cmdbar:focus-within{flex-basis:420px!important}
+.cmdbar input#q::placeholder{color:var(--mut);opacity:.85;text-overflow:ellipsis}
