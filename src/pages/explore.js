@@ -26,8 +26,8 @@ export let sel = 'td', panel = false;
 const iso = d => d.toISOString().slice(0, 10);
 const fmtDay = s => new Date(s + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 export const SORTS = [['', 'List default'], ['popularity.desc', 'Most popular'], ['vote_average.desc', 'Highest rated'], ['vote_count.desc', 'Most voted'], ['date.desc', 'Newest first'], ['date.asc', 'Oldest first'], ['revenue.desc', 'Box office', 'movie']];
-const filtered = f => !!(f.genres.length || f.lang || f.era || f.min || f.myOnly || f.mood || f.under || f.sort || f.yFrom || f.yTo || f.cert || f.pop);
-const count = f => (f.genres.length ? 1 : 0) + (f.lang ? 1 : 0) + (f.era ? 1 : 0) + (f.min ? 1 : 0) + (f.myOnly ? 1 : 0) + (f.mood ? 1 : 0) + (f.under ? 1 : 0) + (f.sort ? 1 : 0) + (f.yFrom || f.yTo ? 1 : 0) + (f.cert ? 1 : 0) + (f.pop ? 1 : 0);
+const filtered = f => !!(f.genres.length || f.lang || f.era || f.min || f.myOnly || f.mood || f.under || f.sort || f.yFrom || f.yTo || f.cert || f.pop || f.seasons);
+const count = f => (f.genres.length ? 1 : 0) + (f.lang ? 1 : 0) + (f.era ? 1 : 0) + (f.min ? 1 : 0) + (f.myOnly ? 1 : 0) + (f.mood ? 1 : 0) + (f.under ? 1 : 0) + (f.sort ? 1 : 0) + (f.yFrom || f.yTo ? 1 : 0) + (f.cert ? 1 : 0) + (f.pop ? 1 : 0) + (f.seasons ? 1 : 0);
 
 /* Quick pills. Genres are OR-ed, so picking Horror and Thriller shows either. */
 const GPILLS = { movie: [['Action', 28], ['Adventure', 12], ['Animation', 16], ['Anime', 'anime'], ['Comedy', 35], ['Crime', 80], ['Documentary', 99], ['Drama', 18], ['Family', 10751], ['Fantasy', 14], ['History', 36], ['Horror', 27], ['Music', 10402], ['Mystery', 9648], ['Romance', 10749], ['Sci-Fi', 878], ['Thriller', 53], ['War', 10752], ['Western', 37]], tv: [['Action & Adventure', 10759], ['Animation', 16], ['Anime', 'anime'], ['Comedy', 35], ['Crime', 80], ['Documentary', 99], ['Drama', 18], ['Family', 10751], ['Kids', 10762], ['Mystery', 9648], ['Sci-Fi & Fantasy', 10765], ['War & Politics', 10768], ['Western', 37]] };
@@ -52,6 +52,14 @@ export const MOOD_PILLS = [
 export const gemFetcher = t => L(`/discover/${t}`, { sort_by: 'vote_average.desc', 'vote_count.gte': 150, 'vote_count.lte': 3500, 'vote_average.gte': 7.1, with_genres: topGenres(t, 3).join('|'), with_original_language: prefLang() }, t);
 
 /* Filters that can be applied to the real Trending / Popular / Top rated / Now playing lists, so each chip keeps its own results. */
+/* Show length for TV: TMDB lists do not say how many seasons a show has, so each title's details are checked (they are saved after the first look). */
+const SEASONS = [['', 'Any length'], ['one', 'One season (miniseries)'], ['short', 'Short, 2 to 3 seasons'], ['mid', 'Medium, 4 to 6 seasons'], ['long', 'Long, 7 or more']];
+const fitsSeasons = (n, v) => !v || !n || (v === 'one' ? n === 1 : v === 'short' ? n >= 2 && n <= 3 : v === 'mid' ? n >= 4 && n <= 6 : n >= 7);
+const seasonFilter = (fetch, f) => async page => {
+  const r = await fetch(page);
+  const got = await Promise.all((r.results || []).map(it => api(`/tv/${it.id}`).then(d => ({ it, n: d.number_of_seasons || 0 })).catch(() => ({ it, n: 0 }))));
+  return { ...r, results: got.filter(x => fitsSeasons(x.n, f.seasons)).map(x => x.it) };
+};
 const needsDiscover = f => !!(f.myOnly || f.under || f.sort || f.cert || f.pop);
 const passes = (it, f, t) => {
   const mq = moodQ(f, t), gs = f.genres.length ? f.genres : String(mq.g || '').split('|').filter(Boolean).map(Number);
@@ -141,6 +149,7 @@ export function pageExplore(m, tok, arg) {
       <label>Released from<input id="fYf" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Any year" value="${esc(f.yFrom || '')}"></label>
       <label>Released to<input id="fYt" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Any year" value="${esc(f.yTo || '')}"></label>
       ${t === 'movie' ? `<label>Age rating, up to<select id="fCert">${[['', 'Any'], ['G', 'G'], ['PG', 'PG'], ['PG-13', 'PG-13'], ['R', 'R']].map(([v, nm]) => opt(v, f.cert || '', 0, nm)).join('')}</select></label>` : ''}
+      ${t === 'tv' ? `<label>Show length<select id="fSea">${SEASONS.map(([v, nm]) => opt(v, f.seasons || '', 0, nm)).join('')}</select></label>` : ''}
       <label>How well known<select id="fPop">${[['', 'Any'], ['well', 'Well known'], ['radar', 'Under the radar']].map(([v, nm]) => opt(v, f.pop || '', 0, nm)).join('')}</select></label>
     </div>
     <div class="fx"><span class="lbl">Genres <em class="sub">(pick any; shows titles in at least one. Replaces the vibe above)</em></span><div class="chips wrap" id="xChips">${GPILLS[t].map(([nm, id]) => `<button class="chip ${id === 'anime' ? (f.lang === 'ja' && f.genres.includes(16) ? 'on' : '') : f.genres.includes(id) ? 'on' : ''}" data-g="${id}">${nm}</button>`).join('')}</div></div>
@@ -160,6 +169,7 @@ export function pageExplore(m, tok, arg) {
     else if (cur.p && !cur.gems && filtered(f) && !needsDiscover(f)) fetcher = listFilter(L(cur.p(t), { region: S.cfg.region, unreleased: unrel() }, t), f, t, L(`/discover/${t}`, discoverParams(cur, f, t), t));
     else if (filtered(f) || cur.gems) fetcher = L(`/discover/${t}`, discoverParams(cur, f, t), t);
     else fetcher = L(cur.p(t), { region: S.cfg.region, unreleased: unrel() }, t);
+    if (t === 'tv' && f.seasons) fetcher = seasonFilter(fetcher, f);
     mountGrid(body, fetcher, { start });
   };
   const upd = (redraw) => { save(); redraw ? (panel = true, pageExplore(m, tok)) : mount(); };
@@ -184,6 +194,7 @@ export function pageExplore(m, tok, arg) {
   on('#fLang', e => { f.lang = e.target.value; upd(true); });
   on('#fSort', e => { f.sort = e.target.value; upd(true); });
   on('#fCert', e => { f.cert = e.target.value; upd(true); });
+  on('#fSea', e => { f.seasons = e.target.value; upd(true); });
   on('#fPop', e => { f.pop = e.target.value; upd(true); });
   const yr = v => { const n = Math.round(+v); return n >= 1900 && n <= 2100 ? String(n) : ''; };
   on('#fYf', e => { f.yFrom = yr(e.target.value); if (f.yFrom && f.yTo && f.yFrom > f.yTo) f.yTo = f.yFrom; upd(true); });
@@ -192,7 +203,7 @@ export function pageExplore(m, tok, arg) {
   on('#fHide', e => { S.cfg.hideSeen = e.target.checked; upd(true); });
   on('#fMy', e => { f.myOnly = e.target.checked; if (f.myOnly && !S.cfg.providers.length) openSettings(); upd(true); });
   $('#fRand').onclick = () => mount(1 + rand(12));
-  $('#fReset').onclick = () => { S.cfg.f = Object.assign({}, DEF.cfg.f, { genres: [], mood: '', under: false, sort: '', yFrom: '', yTo: '', cert: '', pop: '' }); save(); pageExplore(m, tok); };
+  $('#fReset').onclick = () => { S.cfg.f = Object.assign({}, DEF.cfg.f, { genres: [], mood: '', under: false, sort: '', yFrom: '', yTo: '', cert: '', pop: '', seasons: '' }); save(); pageExplore(m, tok); };
   mount();
 }
 

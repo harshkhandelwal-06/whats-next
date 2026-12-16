@@ -8,7 +8,7 @@ export const curType = () => S.cfg.type === 'tv' ? 'tv' : 'movie';
 export function setType(t) {
   t = t === 'tv' ? 'tv' : 'movie';
   if (S.cfg.type === t) return false;
-  S.cfg.type = t; S.cfg.f.genres = []; S.cfg.listType = ''; save();
+  S.cfg.type = t; S.cfg.f.genres = []; S.cfg.f.seasons = ''; S.cfg.listType = ''; save();
   document.dispatchEvent(new CustomEvent('wn:type', { detail: t }));
   return true;
 }
