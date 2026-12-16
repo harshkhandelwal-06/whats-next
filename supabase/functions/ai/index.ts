@@ -10,7 +10,23 @@ const CORS = {
 };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 
-const MODELS = { smart: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], fast: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'] } as Record<string, string[]>;
+// Ask Google which Gemini models this key can use, so the function keeps working as models change. Cached for 6 hours.
+const ver = (n: string) => Number((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+let found: { t: number; v: Record<string, string[]> } | null = null;
+async function models(key: string): Promise<Record<string, string[]>> {
+  if (found && Date.now() - found.t < 6 * 36e5) return found.v;
+  const fallback = { smart: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'], fast: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'] };
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+    if (!r.ok) return fallback;
+    const names = ((await r.json()).models || []).filter((m: any) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m: any) => String(m.name).replace('models/', '')).filter((n: string) => /^gemini-[\d.]+-flash(-lite)?$/.test(n));
+    const byV = (l: string[]) => l.sort((a, b) => ver(b) - ver(a)).slice(0, 3);
+    const v = { smart: byV(names.filter((n: string) => !/lite/.test(n))), fast: byV(names.filter((n: string) => /lite/.test(n))) };
+    if (!v.smart.length && !v.fast.length) return fallback;
+    found = { t: Date.now(), v: { smart: [...v.smart, ...v.fast], fast: [...v.fast, ...v.smart] } };
+    return found.v;
+  } catch { return fallback; }
+}
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -31,8 +47,9 @@ Deno.serve(async req => {
 
   const contents = messages.map((m: any) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 20000) }] }));
   const gen = { maxOutputTokens: Math.min(Math.max(Number(b.max) || 1024, 64), 3000), temperature: 0.8, ...(b.json ? { responseMimeType: 'application/json' } : {}) };
-  let busy = false;
-  for (const model of MODELS[b.tier === 'fast' ? 'fast' : 'smart']) {
+  let busy = false, why = '';
+  const MODELS = await models(GEMINI);
+  for (const model of MODELS[b.tier === 'fast' ? 'fast' : 'smart'].slice(0, 4)) {
     for (const think of [{ thinkingBudget: 0 }, null]) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI },
@@ -47,9 +64,10 @@ Deno.serve(async req => {
         break;
       }
       if ([429, 500, 502, 503, 504].includes(r.status)) { busy = true; break; }
+      why = `Gemini answered ${r.status} for ${model}`;
       if (r.status === 400 && think) continue;          // this model does not take the thinking setting: retry without it
       break;
     }
   }
-  return reply(503, { busy, error: busy ? 'The AI is busy right now (high demand). Try again in a minute.' : 'The AI could not answer that.' });
+  return reply(503, { busy, error: busy ? 'The AI is busy right now (high demand). Try again in a minute.' : 'The AI could not answer that. ' + why });
 });
