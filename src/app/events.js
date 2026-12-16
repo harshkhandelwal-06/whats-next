@@ -34,10 +34,14 @@ $('#typeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 
 export const isNL = v => v.trim().split(/\s+/).length >= 4 || /\b(like|similar to|but|with more|under \d|shorter|longer|something)\b/i.test(v);
 
-export const toAsk = v => { $('#q').value = ''; $('#q').blur(); openAssistant(v); };
+export const toAsk = v => { $('#q').value = ''; $('#q').blur(); $('#qClear').hidden = true; openAssistant(v); };
 
 export let qt;
 
+const syncClear = () => { const b = $('#qClear'); if (b) b.hidden = !$('#q').value; };
+$('#q').addEventListener('input', syncClear); document.addEventListener('wn:route', syncClear); $('#q').addEventListener('focus', syncClear);
+$('#qClear').addEventListener('mousedown', e => e.preventDefault());   // keep the box focused
+$('#qClear').addEventListener('click', () => { const q = $('#q'); q.value = ''; hideSuggest(); syncClear(); q.focus(); });
 wireSuggest($('#q'), { isNL, onAll: v => { if (v) location.hash = '#/search/' + encodeURIComponent(v); } });
 
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { hideSuggest(); const v = e.target.value.trim(); if (!v) return; if (isNL(v)) toAsk(v); else location.hash = '#/search/' + encodeURIComponent(v); } });
